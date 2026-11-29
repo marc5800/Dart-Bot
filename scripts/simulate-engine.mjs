@@ -13,7 +13,7 @@ function makeRng(seed) {
   };
 }
 
-for (let level = 1; level <= 5; level++) {
+for (let level = 1; level <= 7; level++) {
   const rng = makeRng(0xD47A0000 + game * 100 + level);
   const distribution = new Map();
   let totalDarts = 0, busts = 0, unfinished = 0, longest = 0;
@@ -43,6 +43,7 @@ for (let level = 1; level <= 5; level++) {
     meanDarts: Number((totalDarts / (runs - unfinished)).toFixed(2)),
     peakDarts: peak, peakSharePct: Number((100 * (ranked[0]?.[1] || 0) / runs).toFixed(1)),
     withinNormalMaxPct: withinNormalMax === null ? null : Number((100 * withinNormalMax / runs).toFixed(1)),
-    bustsPerLeg: Number((busts / runs).toFixed(2)), unfinished
+    bustsPerLeg: Number((busts / runs).toFixed(2)), unfinished,
+    finishDistributionPct: Object.fromEntries([...distribution.entries()].sort((a,b)=>a[0]-b[0]).map(([d,count])=>[d,Number((100*count/runs).toFixed(2))]))
   }));
 }
