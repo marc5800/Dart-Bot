@@ -137,10 +137,61 @@ function legalCheckoutRoutes(target) {
   CHECKOUT_CACHE.set(target,routes);
   return routes;
 }
-/** Returns a legal checkout route for the display, or null when none exists. */
-export function checkoutRoute(target) {
-  const routes = legalCheckoutRoutes(target);
-  return routes.length ? routes[0].map(dart => ({ ...dart })) : null;
+/**
+ * Returns a conventional legal checkout route for display.
+ * maxDarts limits the route to the darts still available in the current visit.
+ */
+const PREFERRED_CHECKOUTS = {
+  170:["T20","T20","BULL"], 167:["T20","T19","BULL"], 164:["T20","T18","BULL"],
+  161:["T20","T17","BULL"], 160:["T20","T20","D20"], 158:["T20","T20","D19"],
+  157:["T20","T19","D20"], 156:["T20","T20","D18"], 155:["T20","T19","D19"],
+  154:["T20","T18","D20"], 153:["T20","T19","D18"], 152:["T20","T20","D16"],
+  151:["T20","T17","D20"], 150:["T20","T18","D18"], 149:["T20","T19","D16"],
+  148:["T20","T16","D20"], 147:["T20","T17","D18"], 146:["T20","T18","D16"],
+  145:["T20","T15","D20"], 144:["T20","T20","D12"], 143:["T20","T17","D16"],
+  142:["T20","T14","D20"], 141:["T20","T19","D12"], 140:["T20","T20","D10"],
+  139:["T20","T13","D20"], 138:["T20","T18","D12"], 137:["T20","T19","D10"],
+  136:["T20","T20","D8"], 135:["T20","T15","D15"], 134:["T20","T14","D16"],
+  133:["T20","T19","D8"], 132:["T20","T16","D12"], 131:["T20","T13","D16"],
+  130:["T20","T20","D5"], 128:["T18","T14","D16"], 126:["T19","T19","D6"],
+  124:["T20","T16","D8"], 122:["T18","T18","D7"], 120:["T20","S20","D20"],
+  118:["T20","S18","D20"], 116:["T20","S16","D20"], 114:["T18","S18","D20"],
+  110:["T20","S10","D20"], 108:["T20","S16","D16"], 106:["T20","S10","D18"],
+  104:["T18","S18","D16"], 102:["T20","S10","D16"], 100:["T20","D20"],
+  98:["T20","D19"], 96:["T20","D18"], 94:["T18","D20"], 92:["T20","D16"],
+  90:["T18","D18"], 82:["T14","D20"], 80:["T20","D10"], 78:["T18","D12"],
+  76:["T20","D8"], 74:["T14","D16"], 72:["T16","D12"], 70:["T18","D8"],
+  68:["T20","D4"], 66:["T10","D18"], 64:["T16","D8"], 62:["T10","D16"],
+  61:["T15","D8"], 60:["S20","D20"], 56:["S16","D20"], 52:["S12","D20"],
+  50:["S10","D20"], 48:["S16","D16"], 40:["D20"], 32:["D16"], 24:["D12"],
+  16:["D8"], 8:["D4"], 2:["D1"]
+};
+function dartForRouteLabel(label) {
+  if (label === "BULL") return {score:50,isDouble:true,isBull:true,label};
+  const type=label[0], n=Number(label.slice(1));
+  return {score:n*(type==="T"?3:type==="D"?2:1),isDouble:type==="D",isTreble:type==="T",label};
+}
+export function checkoutRoute(target, maxDarts=3) {
+  if(!Number.isInteger(target)||target<2||target>170||!Number.isInteger(maxDarts)||maxDarts<1||maxDarts>3)return null;
+  const preferred=PREFERRED_CHECKOUTS[target];
+  if(preferred && preferred.length<=maxDarts)return preferred.map(dartForRouteLabel);
+  const routes=legalCheckoutRoutes(target).filter(route=>route.length<=maxDarts);
+  if(!routes.length)return null;
+  const doubles=[20,10,18,16,8,12,14,6,4,2,1,5,9,7,3,11,13,15,17,19];
+  const doubleRank=d=>d.isBull?20:doubles.indexOf(d.score/2);
+  const scoreRank=d=>d.isTreble?0:d.score===25?2:d.isDouble?3:1;
+  routes.sort((a,b)=>{
+    if(a.length!==b.length)return a.length-b.length;
+    const ad=a[a.length-1],bd=b[b.length-1];
+    if(doubleRank(ad)!==doubleRank(bd))return doubleRank(ad)-doubleRank(bd);
+    for(let i=0;i<Math.min(a.length,b.length)-1;i++){
+      const rank=scoreRank(a[i])-scoreRank(b[i]);
+      if(rank)return rank;
+      if(a[i].score!==b[i].score)return b[i].score-a[i].score;
+    }
+    return 0;
+  });
+  return routes[0].map(dart=>({...dart}));
 }
 
 function chooseCheckoutRoute(target,level,rng,p=LEVEL_AIM[level]) {
@@ -180,7 +231,7 @@ function throwAtSegment(target,level,rng,p=LEVEL_AIM[level]) {
  * double is recorded as a miss; it is never awarded an automatic checkout.
  */
 export function generateBotVisit({level=3,remaining=501,game=501,rng=Math.random}={}) {
-  const profile=BOT_LEVELS[level]; if(!profile)throw new Error("Bot level must be from 1 to 5.");
+  const profile=BOT_LEVELS[level]; if(!profile)throw new Error("Bot level must be from 1 to 7.");
   const darts=[]; let score=remaining, busted=false, checkout=false;
   const aim={...LEVEL_AIM[level]};
   if(game===301){
