@@ -166,3 +166,46 @@ test("total-score entry can move from 221 to 170 without a bust", () => {
   assert.equal(fromFiftyTwo.remaining, 169);
   assert.equal(fromFiftyOne.visits[0].bust, false);
 });
+
+
+test("checkout routes use the agreed conventional priorities", () => {
+  assert.deepEqual(checkoutRoute(60).map(d => d.label), ["S20", "D20"]);
+  assert.deepEqual(checkoutRoute(52).map(d => d.label), ["S12", "D20"]);
+  assert.deepEqual(checkoutRoute(100).map(d => d.label), ["T20", "D20"]);
+  assert.deepEqual(checkoutRoute(170).map(d => d.label), ["T20", "T20", "BULL"]);
+  assert.deepEqual(checkoutRoute(40, 1).map(d => d.label), ["D20"]);
+});
+
+test("checkout route respects darts remaining in the visit", () => {
+  assert.equal(checkoutRoute(100, 1), null);
+  assert.deepEqual(checkoutRoute(40, 1).map(d => d.label), ["D20"]);
+  assert.equal(checkoutRoute(70, 1), null);
+  assert.deepEqual(checkoutRoute(70, 2).map(d => d.label), ["T18", "D8"]);
+});
+
+test("all seven bot levels are accepted by bot visit generation", () => {
+  for (let level = 1; level <= 7; level++) {
+    const visit = generateBotVisit({ level, remaining: 501, rng: () => 0.5 });
+    assert.ok(visit.darts.length >= 1 && visit.darts.length <= 3);
+  }
+});
+
+
+test("play setup exposes all seven selectable standard bot levels", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const main = await readFile(new URL("./main.js", import.meta.url), "utf8");
+  const engine = await readFile(new URL("./engine.js", import.meta.url), "utf8");
+  assert.match(main, /Object\.entries\(BOT_LEVELS\)/);
+  assert.match(main, /data-level="\$\{level\}"/);
+  assert.match(main, /state\.level=Number\(el\.dataset\.level\)/);
+  assert.match(engine, /averageMax: 106/);
+});
+
+test("checkout display recalculates from individually selected darts", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const main = await readFile(new URL("./main.js", import.meta.url), "utf8");
+  assert.match(main, /checkoutSuggestion\(remaining, selectedCodes=\[\]\)/);
+  assert.match(main, /checkoutSuggestion\(leg\.player\.remaining,state\.entryMode==="darts"\?state\.dartSelections:\[\]\)/);
+  assert.match(main, /const dartsLeft=3-selectedCodes\.length/);
+  assert.match(main, /"NO CHECKOUT"/);
+});

@@ -175,10 +175,18 @@ function dartLabel(d) {
   if (d.isTreble) return `T${d.score/3}`;
   return `S${d.score}`;
 }
-function checkoutSuggestion(remaining) {
-  if (remaining>170 || remaining<2) return "No checkout available";
-  const route=checkoutRoute(remaining);
-  return route ? route.map(dartLabel).join(" · ") : "No standard checkout";
+function checkoutSuggestion(remaining, selectedCodes=[]) {
+  let score=remaining;
+  for (const code of selectedCodes) {
+    const dart=dartFromCode(code);
+    score-=dart.score;
+    if (score<2 && score!==0) return "NO CHECKOUT";
+    if (score===0) return dart.isDouble ? "CHECKOUT" : "NO CHECKOUT";
+  }
+  const dartsLeft=3-selectedCodes.length;
+  if (dartsLeft<1 || score<2 || score>170) return "NO CHECKOUT";
+  const route=checkoutRoute(score,dartsLeft);
+  return route ? route.map(dartLabel).join(" · ") : "NO CHECKOUT";
 }
 function firstNineTotals(visits=[]) {
   let darts=0, points=0;
@@ -219,7 +227,7 @@ function currentMatchMarkup() {
   const botMatchFirstNine=pooledFirstNine(m.completedLegs,leg.botVisits,"bot");
   const lastPlayer=leg.playerVisits[leg.playerVisits.length - 1];
   const lastBot=leg.botVisits[leg.botVisits.length - 1];
-  const checkout=checkoutSuggestion(leg.player.remaining);
+  const checkout=checkoutSuggestion(leg.player.remaining,state.entryMode==="darts"?state.dartSelections:[]);
   const modeToggle=`<div class="entry-mode-switch"><button class="${state.entryMode==="total"?"active":""}" data-mode="total">Total score</button><button class="${state.entryMode==="darts"?"active":""}" data-mode="darts">Individual darts</button></div>`;
   const totalEntry=`<div class="total-entry"><div class="total-score-display">${state.scoreInput||"0"}</div><div class="number-pad">${["1","2","3","4","5","6","7","8","9","back","0"].map(k=>`<button data-key="${k}">${k==="back"?"DEL":k}</button>`).join("")}<button class="primary-button confirm-score" data-action="confirm-total">CONFIRM SCORE</button></div></div>`;
   const dartEntry=dartBoardEntry();
@@ -234,7 +242,7 @@ function currentMatchMarkup() {
   <section class="score-entry-panel reference-entry-panel"><div class="section-heading"><h2>SCORE ENTRY</h2><button class="score-undo-icon" type="button" data-action="undo" aria-label="Undo last visit" title="Undo last visit">↶</button></div>
     ${modeToggle}
     ${state.entryMode==="total"?totalEntry:dartEntry}
-    <p class="tiny muted">Enter a visit total from 0–180. A score leaving 1 is a bust. For a checkout, use Individual darts to record the finishing double.</p>
+    <p class="tiny muted">Enter individual darts to see the checkout route update after every dart. Total-score entry is available for ordinary visits.</p>
   </section>
   ${state.notice?`<div class="match-notice">${state.notice}</div>`:""}
   <section class="info-panel"><div class="section-heading"><h2>Recent visits</h2></div>
