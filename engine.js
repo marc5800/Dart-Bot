@@ -4,11 +4,13 @@
  */
 
 export const BOT_LEVELS = Object.freeze({
-  1: { averageMin: 55, averageMax: 64, peakDarts: 25, normalMaxDarts: 30 },
-  2: { averageMin: 65, averageMax: 74, peakDarts: 21, normalMaxDarts: 26 },
-  3: { averageMin: 75, averageMax: 84, peakDarts: 18, normalMaxDarts: 22 },
-  4: { averageMin: 85, averageMax: 94, peakDarts: 16, normalMaxDarts: 18 },
-  5: { averageMin: 95, averageMax: 104, peakDarts: 15, normalMaxDarts: 17 },
+  1: { averageMin: 58, averageMax: 64, peakDarts: 25, normalMaxDarts: 30 },
+  2: { averageMin: 65, averageMax: 71, peakDarts: 22, normalMaxDarts: 27 },
+  3: { averageMin: 72, averageMax: 78, peakDarts: 20, normalMaxDarts: 24 },
+  4: { averageMin: 79, averageMax: 85, peakDarts: 18, normalMaxDarts: 22 },
+  5: { averageMin: 86, averageMax: 92, peakDarts: 17, normalMaxDarts: 20 },
+  6: { averageMin: 93, averageMax: 99, peakDarts: 16, normalMaxDarts: 19 },
+  7: { averageMin: 100, averageMax: 106, peakDarts: 15, normalMaxDarts: 18 },
 });
 
 export function createLeg(startingScore = 501, rules = {}) {
@@ -84,8 +86,10 @@ const LEVEL_AIM = {
   1:{t20:.15,s20:.50,adj:.19,other:.10,miss:.06,double:0.68},
   2:{t20:.21,s20:.51,adj:.15,other:.08,miss:.05,double:0.82},
   3:{t20:.28,s20:.52,adj:.12,other:.05,miss:.03,double:0.82},
-  4:{t20:.354,s20:.506,adj:.07,other:.04,miss:.03,double:0.95},
-  5:{t20:.42,s20:.45,adj:.08,other:.03,miss:.02,double:0.98},
+  4:{t20:.285,s20:.535,adj:.105,other:.055,miss:.020,double:0.88},
+  5:{t20:.345,s20:.505,adj:.095,other:.045,miss:.010,double:0.92},
+  6:{t20:.405,s20:.475,adj:.075,other:.035,miss:.010,double:0.96},
+  7:{t20:.480,s20:.420,adj:.065,other:.025,miss:.010,double:0.985},
 };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function pickWeighted(items,rng) {
@@ -115,8 +119,12 @@ function legalCheckoutRoutes(target) {
   if(CHECKOUT_CACHE.has(target))return CHECKOUT_CACHE.get(target);
   const doubles=[20,10,18,16,8,12,14,6,4,2,1,5,9,7,3,11,13,15,17,19].map(n=>({score:n*2,isDouble:true,label:`D${n}`}));
   doubles.push({score:50,isDouble:true,isBull:true,label:"BULL"});
+  // Conventional first-dart priority: singles for clean setup routes, then
+  // trebles for higher finishes, and avoid using a double as a setup dart.
   const scoring=[];
-  for(let n=1;n<=20;n++)scoring.push({score:n,label:`S${n}`},{score:n*2,isDouble:true,label:`D${n}`},{score:n*3,isTreble:true,label:`T${n}`});
+  for(let n=1;n<=20;n++)scoring.push({score:n,label:`S${n}`});
+  for(let n=1;n<=20;n++)scoring.push({score:n*3,isTreble:true,label:`T${n}`});
+  for(let n=1;n<=20;n++)scoring.push({score:n*2,isDouble:true,label:`D${n}`});
   scoring.push({score:25,label:"25"},{score:50,isDouble:true,isBull:true,label:"BULL"});
   let routes=[];
   for(const last of doubles)if(last.score===target)routes.push([last]);
@@ -176,7 +184,7 @@ export function generateBotVisit({level=3,remaining=501,game=501,rng=Math.random
   const darts=[]; let score=remaining, busted=false, checkout=false;
   const aim={...LEVEL_AIM[level]};
   if(game===301){
-    const boost={1:[.01,.01,.03],2:[.02,.02,.03],3:[.02,.02,.01],4:[.02,.01,.02],5:[.07,.03,.04]}[level];
+    const boost={1:[.01,.01,.03],2:[.02,.02,.03],3:[.02,.02,.01],4:[.02,.01,.02],5:[.03,.02,.02],6:[.04,.02,.02],7:[.05,.02,.01]}[level];
     aim.t20+=boost[0]; aim.s20+=boost[1]; aim.double=Math.min(.995,aim.double+boost[2]);
     const reduction=boost[0]+boost[1];
     aim.adj=Math.max(.01,aim.adj-reduction*.55);

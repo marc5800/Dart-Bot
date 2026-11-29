@@ -6,10 +6,10 @@ import {
 } from "./engine.js";
 
 test("official bot level bands and checkout defaults", () => {
-  assert.deepEqual(BOT_LEVELS[3], { averageMin: 75, averageMax: 84, peakDarts: 18, normalMaxDarts: 22 });
-  assert.equal(BOT_LEVELS[5].averageMax, 104);
+  assert.deepEqual(BOT_LEVELS[3], { averageMin: 72, averageMax: 78, peakDarts: 20, normalMaxDarts: 24 });
+  assert.equal(BOT_LEVELS[7].averageMax, 106);
   assert.equal(BOT_LEVELS[1].peakDarts, 25);
-  assert.equal(BOT_LEVELS[5].normalMaxDarts, 17);
+  assert.equal(BOT_LEVELS[7].normalMaxDarts, 18);
 });
 
 test("ordinary visit reduces score and counts actual darts", () => {
@@ -94,7 +94,7 @@ test("bot visits contain individual dart outcomes, not synthetic totals", () => 
 test("bot difficulty profiles include agreed 501 finishing targets", () => {
   assert.deepEqual(
     Object.fromEntries(Object.entries(BOT_LEVELS).map(([level, p]) => [level, [p.peakDarts, p.normalMaxDarts]])),
-    { 1: [25, 30], 2: [21, 26], 3: [18, 22], 4: [16, 18], 5: [15, 17] }
+    { 1: [25, 30], 2: [22, 27], 3: [20, 24], 4: [18, 22], 5: [17, 20], 6: [16, 19], 7: [15, 18] }
   );
 });
 
