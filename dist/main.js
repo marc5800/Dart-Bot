@@ -11,7 +11,7 @@ const state = {
   apiError: "",
   saveStatus: "",
   historyMatches: [], historyLoading: false, historyError: "", historyMonth: "all", historyVisible: 5, selectedHistoryMatch: null, reviewLoading: false,
-  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5,
+  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), botTimer: null,
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
 };
 
@@ -94,7 +94,12 @@ async function saveCompletedMatch() {
   render();
 }
 
-function setPage(page) { state.page = page; render(); if (page === "history") loadMatchHistory(); }
+function setPage(page) {
+  if(state.page==="match" && page!=="match" && state.botTimer){clearTimeout(state.botTimer);state.botTimer=null;}
+  state.page = page; render();
+  if (page === "history") loadMatchHistory();
+  if (page === "match" && state.match?.currentLeg?.activeTurn === "bot" && !state.botTimer) botTurn();
+}
 function metric(value,label) { return `<article class="metric"><span class="metric-symbol">✦</span><strong>${value}</strong><small>${label}</small></article>`; }
 function feature(icon,title,desc,page) { return `<button class="feature-card" data-action="${page}"><span>${icon}</span><b>${title}</b><small>${desc}</small></button>`; }
 
@@ -118,15 +123,16 @@ function levelCards() {
 function playSetup() {
   return `<section class="page-intro"><p class="eyebrow">MATCH SETUP · STEP 1</p><h1>Choose your <span>opponent</span></h1><p class="muted">Choose your challenge before the match. Settings lock when play begins.</p></section>
   <div class="opponent-grid">
-    <button class="opponent-card ${state.opponent==="standard"?"selected":""}" data-opponent="standard"><span class="large-symbol">◎</span><b>Standard Bot</b><small>Choose one of five fixed difficulty levels.</small><span class="selection">${state.opponent==="standard"?"✓ SELECTED":"SELECT"}</span></button>
+    <button class="opponent-card ${state.opponent==="standard"?"selected":""}" data-opponent="standard"><span class="large-symbol">◎</span><b>Standard Bot</b><small>Choose one of seven fixed difficulty levels.</small><span class="selection">${state.opponent==="standard"?"✓ SELECTED":"SELECT"}</span></button>
     <button class="opponent-card ${state.opponent==="personal"?"selected":""}" data-opponent="personal"><span class="large-symbol">✧</span><b>My AI Opponent</b><small>A personalised rival that adapts as match data builds.</small><span class="selection">${state.opponent==="personal"?"✓ SELECTED":"SELECT"}</span></button>
   </div>
-  ${state.opponent==="standard"?`<section class="section-block"><div class="section-heading"><h2>Select difficulty</h2><span class="muted">FIVE LEVELS</span></div><div class="level-grid">${levelCards()}</div></section>`:
+  ${state.opponent==="standard"?`<section class="section-block"><div class="section-heading"><h2>Select difficulty</h2><span class="muted">SEVEN LEVELS</span></div><div class="level-grid">${levelCards()}</div></section>`:
   `<section class="info-panel"><p class="eyebrow">PERSONALISED OPPONENT</p><h2>Built around your game.</h2><p class="muted">Adaptation begins after at least five completed matches. Learning weights: last 5 matches 50%, last 10 matches 30%, overall 20%. Target tolerance ±5%.</p><button class="text-button" data-action="ai">View AI details ↗</button></section>`}
   <section class="section-block setup-section"><p class="eyebrow">MATCH SETUP · STEP 2</p><h2>Choose your game</h2>
     <div class="segmented"><button class="${state.game===501?"active":""}" data-game="501">501</button><button class="${state.game===301?"active":""}" data-game="301">301</button></div>
     <h3>Match format</h3><div class="format-grid">${[5,7,9,11].map(n=>`<button class="format-card ${state.legs===n?"selected":""}" data-legs="${n}">Best of ${n}</button>`).join("")}</div>
     <div class="rules-row"><span>Checkout rules</span><b>Double out</b></div>
+    <div class="rules-row"><label for="bot-delay">Bot visit delay</label><select id="bot-delay" class="history-filter">${[3,6,9,12].map(n=>`<option value="${n}" ${state.botDelay===n?"selected":""}>${n} seconds</option>`).join("")}</select></div>
     <button class="primary-button full-width" data-action="start-match">Start match <span>→</span></button>
     <p class="tiny muted">Best of ${state.legs}: first to ${Math.ceil(state.legs/2)} legs wins.</p>
   </section>`;
@@ -223,7 +229,8 @@ function currentMatchMarkup() {
     <article class="live-player is-throwing is-active"><div class="live-player-heading"><small>YOU</small><span class="visit-counter">VISIT ${leg.playerVisits.length+1}</span></div><strong>${leg.player.remaining}</strong><div class="reference-average"><div class="average-metric"><span>LEG AVG</span><b>${playerAvg.toFixed(2)}</b></div><div class="average-metric"><span>LEG FIRST 9</span><b>${playerFirstNine.average.toFixed(2)}</b></div><div class="average-metric"><span>MATCH AVG</span><b>${playerMatchAvg.toFixed(2)}</b></div><div class="average-metric"><span>MATCH FIRST 9</span><b>${playerMatchFirstNine.toFixed(2)}</b></div></div></article>
     <article class="live-player bot-player"><div class="live-player-heading"><small>DART BOT</small><span class="visit-counter">VISIT ${leg.botVisits.length+1}</span></div><strong>${leg.botRemaining}</strong><div class="reference-average"><div class="average-metric"><span>LEG AVG</span><b>${botAvg.toFixed(2)}</b></div><div class="average-metric"><span>LEG FIRST 9</span><b>${botFirstNine.average.toFixed(2)}</b></div><div class="average-metric"><span>MATCH AVG</span><b>${botMatchAvg.toFixed(2)}</b></div><div class="average-metric"><span>MATCH FIRST 9</span><b>${botMatchFirstNine.toFixed(2)}</b></div></div></article>
   </div>
-  <section class="checkout-panel"><small>CHECKOUT SUGGESTION</small><strong>${checkout}</strong></section>
+  <section class="checkout-panel"><small>CHECKOUT</small><strong>${checkout}</strong></section>
+  <p class="tiny muted turn-status">${leg.activeTurn==="bot"?"BOT TO THROW":"YOUR TURN"}</p>
   <section class="score-entry-panel reference-entry-panel"><div class="section-heading"><h2>SCORE ENTRY</h2><button class="score-undo-icon" type="button" data-action="undo" aria-label="Undo last visit" title="Undo last visit">↶</button></div>
     ${modeToggle}
     ${state.entryMode==="total"?totalEntry:dartEntry}
@@ -376,7 +383,8 @@ function aiPage() {
 }
 
 function makeNewLeg() {
-  return { player: createLeg(state.match.game,{doubleOut:true}), bot: createLeg(state.match.game,{doubleOut:true}), playerVisits:[], botVisits:[], botRemaining:state.match.game, botDarts:0, botPoints:0 };
+  const legNumber=state.match.completedLegs.length+1;
+  return { player: createLeg(state.match.game,{doubleOut:true}), bot: createLeg(state.match.game,{doubleOut:true}), playerVisits:[], botVisits:[], botRemaining:state.match.game, botDarts:0, botPoints:0, activeTurn:legNumber%2===1?"player":"bot" };
 }
 function startMatch() {
   state.match={
@@ -387,7 +395,7 @@ function startMatch() {
     playerLegs:0,botLegs:0,completedLegs:[],currentLeg:null,status:"in_progress"
   };
   state.match.currentLeg=makeNewLeg();
-  state.undoStack=[];state.notice="Match started. You're throwing first.";
+  state.undoStack=[];state.notice=state.match.currentLeg.activeTurn==="player"?"You're throwing first.":"Bot throws first.";
   setPage("match");
 }
 function cloneMatchState(match) {
@@ -423,7 +431,8 @@ function finishLeg(winner) {
     saveCompletedMatch();
   } else {
     state.match.currentLeg=makeNewLeg();
-    state.notice=`${winner==="player"?"You won":"Bot won"} the leg. Leg ${state.match.completedLegs.length+1} — you're throwing first.`;
+    state.notice=`${winner==="player"?"You won":"Bot won"} the leg. Leg ${state.match.completedLegs.length+1} — ${state.match.currentLeg.activeTurn==="player"?"you're throwing first":"the bot throws first"}.`;
+    if(state.match.currentLeg.activeTurn==="bot")botTurn();
   }
 }
 function scoreDarts(darts) {
@@ -431,11 +440,20 @@ function scoreDarts(darts) {
   l.player=applyVisit(l.player,darts);
   const visit=l.player.visits[l.player.visits.length - 1];
   l.playerVisits.push(visit);
-  if(visit.bust)state.notice=`Bust — your score stays at ${visit.before}.`;
-  else if(visit.checkout){state.notice="Leg won!";finishLeg("player");return;}
-  else {state.notice=`You scored ${visit.pointsScored}. Bot is throwing.`;botTurn();}
+  if(visit.checkout){state.notice="Leg won!";finishLeg("player");return;}
+  if(visit.bust)state.notice=`Bust — your score stays at ${visit.before}. Bot is throwing.`;
+  else state.notice=`You scored ${visit.pointsScored}. Bot is throwing.`;
+  l.activeTurn="bot";botTurn();
 }
 function botTurn() {
+  const m=state.match,l=m?.currentLeg;
+  if(!m||m.status!=="in_progress"||!l||l.activeTurn!=="bot")return;
+  if(state.botTimer)clearTimeout(state.botTimer);
+  state.notice="Bot is preparing its visit…";
+  render();
+  const matchId=m.id, legNumber=m.completedLegs.length;
+  state.botTimer=setTimeout(()=>{
+  if(state.page!=="match"||!state.match||state.match.id!==matchId||state.match.status!=="in_progress"||!state.match.currentLeg||state.match.completedLegs.length!==legNumber)return;
   const m=state.match,l=m.currentLeg;
   const result=generateBotVisit({level:m.opponent.level||3,remaining:l.botRemaining,game:m.game});
   const darts=result.darts;
@@ -451,6 +469,10 @@ function botTurn() {
   if(checkout){state.notice="Bot checked out. Leg to the bot.";finishLeg("bot");}
   else if(bust)state.notice=`Bot busts — score remains ${before}. Your turn.`;
   else state.notice=`Bot scored ${scored}. Your turn.`;
+  if(state.match?.currentLeg && state.match.completedLegs.length===legNumber)state.match.currentLeg.activeTurn="player";
+  if(!state.match?.currentLeg || state.match.currentLeg.activeTurn!=="bot")state.botTimer=null;
+  render();
+  },state.botDelay*1000);
 }
 
 function recordManualCheckout() {
@@ -466,6 +488,7 @@ function recordManualCheckout() {
 }
 function submitTotalVisit() {
   try {
+    if(state.match.currentLeg.activeTurn!=="player")throw new Error("Wait for the bot to finish its visit.");
     const total=Number(state.scoreInput);
     if(state.scoreInput==="" || !Number.isInteger(total) || total<0 || total>180) {
       throw new Error("Enter a visit score between 0 and 180.");
@@ -481,12 +504,13 @@ function submitTotalVisit() {
     l.playerVisits.push(visit);
     state.scoreInput="";
     if(visit.bust) state.notice=`Bust — your score stays at ${visit.before}.`;
-    else { state.notice=`You scored ${visit.pointsScored}. Bot is throwing.`; botTurn(); }
+    else { state.notice=`You scored ${visit.pointsScored}. Bot is throwing.`; l.activeTurn="bot"; botTurn(); }
     render();
   } catch(err){state.notice=err.message;render();}
 }
 function submitPlayerVisit() {
   try {
+    if(state.match.currentLeg.activeTurn!=="player")throw new Error("Wait for the bot to finish its visit.");
     const codes=state.dartSelections;
     if(codes.length!==3)throw new Error("Select all three darts before submitting.");
     saveUndoSnapshot();
@@ -536,8 +560,8 @@ function render() {
     else if(a==="cancel-checkout"){state.checkoutModal=false;render();}
     else if(a==="undo")undoRound();
     else if(a==="clear-darts"){state.dartSelections=[];render();}
-    else if(a==="abandon-match"){state.match=null;state.undoStack=[];setPage("play");}
-    else if(a==="new-match"){state.match=null;state.undoStack=[];setPage("play");}
+    else if(a==="abandon-match"){if(state.botTimer)clearTimeout(state.botTimer);state.botTimer=null;state.match=null;state.undoStack=[];setPage("play");}
+    else if(a==="new-match"){if(state.botTimer)clearTimeout(state.botTimer);state.botTimer=null;state.match=null;state.undoStack=[];setPage("play");}
     else setPage(a);
   }));
   app.querySelector("#history-month")?.addEventListener("change", el => { state.historyMonth = el.target.value; state.historyVisible = 5; render(); });
@@ -562,6 +586,7 @@ function render() {
     if(Number(state.scoreInput)>180)state.scoreInput=state.scoreInput.slice(0,-k.length);
     render();
   }));
+  app.querySelector("#bot-delay")?.addEventListener("change", el=>{state.botDelay=Number(el.target.value);localStorage.setItem("dartsbot_bot_delay",String(state.botDelay));});
   app.querySelectorAll("[data-opponent]").forEach(el=>el.addEventListener("click",()=>{state.opponent=el.dataset.opponent;render();}));
   app.querySelectorAll("[data-level]").forEach(el=>el.addEventListener("click",()=>{state.level=Number(el.dataset.level);render();}));
   app.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>{state.game=Number(el.dataset.game);render();}));
