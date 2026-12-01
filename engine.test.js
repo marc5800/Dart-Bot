@@ -209,3 +209,12 @@ test("checkout display recalculates from individually selected darts", async () 
   assert.match(main, /const dartsLeft=3-selectedCodes\.length/);
   assert.match(main, /"NO CHECKOUT"/);
 });
+
+
+test("undo cancels a pending bot timer and stale callbacks require bot turn", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const main = await readFile(new URL("./main.js", import.meta.url), "utf8");
+  assert.match(main, /if\(state\.botTimer\)\{clearTimeout\(state\.botTimer\);state\.botTimer=null;\}\s*state\.match=state\.undoStack\.pop\(\)/);
+  assert.match(main, /state\.match\.currentLeg\.activeTurn!=="bot"\)return/);
+  assert.match(main, /state\.dartSelections=\[\];\s*state\.scoreInput=""/);
+});

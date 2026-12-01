@@ -461,7 +461,8 @@ function botTurn() {
   render();
   const matchId=m.id, legNumber=m.completedLegs.length;
   state.botTimer=setTimeout(()=>{
-  if(state.page!=="match"||!state.match||state.match.id!==matchId||state.match.status!=="in_progress"||!state.match.currentLeg||state.match.completedLegs.length!==legNumber)return;
+  state.botTimer=null;
+  if(state.page!=="match"||!state.match||state.match.id!==matchId||state.match.status!=="in_progress"||!state.match.currentLeg||state.match.completedLegs.length!==legNumber||state.match.currentLeg.activeTurn!=="bot")return;
   const m=state.match,l=m.currentLeg;
   const result=generateBotVisit({level:m.opponent.level||3,remaining:l.botRemaining,game:m.game});
   const darts=result.darts;
@@ -529,7 +530,14 @@ function submitPlayerVisit() {
 }
 function undoRound() {
   if(!state.undoStack.length){state.notice="There is no previous round to undo.";render();return;}
-  state.match=state.undoStack.pop();state.notice="Last player and bot round undone.";render();
+  // Cancel any delayed bot visit before restoring the pre-round snapshot.
+  // Otherwise a stale timeout can fire against the restored match/leg.
+  if(state.botTimer){clearTimeout(state.botTimer);state.botTimer=null;}
+  state.match=state.undoStack.pop();
+  state.dartSelections=[];
+  state.scoreInput="";
+  state.notice="Last player and bot round undone.";
+  render();
 }
 
 function render() {
