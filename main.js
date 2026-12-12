@@ -12,13 +12,14 @@ const state = {
   saveStatus: "",
   historyMatches: [], historyLoading: false, historyError: "", historyMonth: "all", historyVisible: 5, selectedHistoryMatch: null, reviewLoading: false,
   page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), botTimer: null,
+  libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
 };
 
 const navItems = [
   ["dashboard", "⌂", "Dashboard"], ["play", "◎", "Play Bot"],
   ["training", "✣", "Training"], ["stats", "▥", "Statistics"],
-  ["history", "◷", "History"], ["ai", "✧", "My AI"],
+  ["history", "◷", "History"], ["library", "◆", "Dart Library"], ["ai", "✧", "My AI"],
 ];
 
 const dartOptions = [
@@ -98,6 +99,7 @@ function setPage(page) {
   if(state.page==="match" && page!=="match" && state.botTimer){clearTimeout(state.botTimer);state.botTimer=null;}
   state.page = page; render();
   if (page === "history") loadMatchHistory();
+  if (page === "library" || page === "play") loadLibrary();
   if (page === "match" && state.match?.currentLeg?.activeTurn === "bot" && !state.botTimer) botTurn();
 }
 function metric(value,label) { return `<article class="metric"><span class="metric-symbol">✦</span><strong>${value}</strong><small>${label}</small></article>`; }
@@ -126,6 +128,7 @@ function playSetup() {
     <button class="opponent-card ${state.opponent==="standard"?"selected":""}" data-opponent="standard"><span class="large-symbol">◎</span><b>Standard Bot</b><small>Choose one of seven fixed difficulty levels.</small><span class="selection">${state.opponent==="standard"?"✓ SELECTED":"SELECT"}</span></button>
     <button class="opponent-card ${state.opponent==="personal"?"selected":""}" data-opponent="personal"><span class="large-symbol">✧</span><b>My AI Opponent</b><small>A personalised rival that adapts as match data builds.</small><span class="selection">${state.opponent==="personal"?"✓ SELECTED":"SELECT"}</span></button>
   </div>
+  <section class="info-panel"><div class="section-heading"><h2>Your darts</h2><button class="text-button" data-action="library">Manage library ↗</button></div><label for="match-setup">Saved setup</label><select id="match-setup" class="history-filter"><option value="">No setup selected</option>${state.librarySetups.map(s=>`<option value="${s.id}" ${state.selectedSetupId===s.id?"selected":""}>${escapeHtml(s.name)}</option>`).join("")}</select><p class="tiny muted">The selected setup will be saved with this match.</p></section>
   ${state.opponent==="standard"?`<section class="section-block"><div class="section-heading"><h2>Select difficulty</h2><span class="muted">SEVEN LEVELS</span></div><div class="level-grid">${levelCards()}</div></section>`:
   `<section class="info-panel"><p class="eyebrow">PERSONALISED OPPONENT</p><h2>Built around your game.</h2><p class="muted">Adaptation begins after at least five completed matches. Learning weights: last 5 matches 50%, last 10 matches 30%, overall 20%. Target tolerance ±5%.</p><button class="text-button" data-action="ai">View AI details ↗</button></section>`}
   <section class="section-block setup-section"><p class="eyebrow">MATCH SETUP · STEP 2</p><h2>Choose your game</h2>
@@ -390,16 +393,41 @@ function aiPage() {
   return `<section class="page-intro"><p class="eyebrow">YOUR PERSONAL RIVAL</p><h1>My AI <span>Opponent</span></h1><p class="muted">An opponent that develops as your game develops.</p></section><section class="info-panel"><h2>Adaptive performance model</h2><div class="weight-row"><span>Last 5 matches</span><b>50%</b></div><div class="weight-row"><span>Last 10 matches</span><b>30%</b></div><div class="weight-row"><span>Overall performance</span><b>20%</b></div><div class="weight-row"><span>Competitive tolerance</span><b>±5%</b></div><div class="weight-row"><span>Minimum matches to begin</span><b>5</b></div><p class="muted">The personalised opponent interface is present; learning and persistent history will be integrated in a later stage.</p></section>`;
 }
 
+
+function libEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function libId(){return "eq_"+Date.now()+"_"+Math.random().toString(36).slice(2,8);}
+async function loadLibrary(){if(!state.apiReady)return;state.libraryLoading=true;state.libraryError="";render();try{const d=await apiRequest("/api/library");state.libraryItems=d.equipment||[];state.librarySetups=(d.setups||[]).map(s=>({...s,setup_data:typeof s.setup_data==="string"?JSON.parse(s.setup_data||"{}"):(s.setup_data||{})}));if(!state.selectedSetupId&&state.librarySetups.length)state.selectedSetupId=state.librarySetups[0].id;}catch(e){state.libraryError=e.message;}finally{state.libraryLoading=false;render();}}
+function libItem(id){return state.libraryItems.find(x=>x.id===id);}
+function selectedSetup(){return state.librarySetups.find(x=>x.id===state.selectedSetupId)||null;}
+function libOptions(cat,id){return '<option value="">Choose '+cat+'…</option>'+state.libraryItems.filter(x=>x.category===cat).map(x=>'<option value="'+libEsc(x.id)+'" '+(x.id===id?'selected':'')+'>'+libEsc(x.name)+(x.details?' · '+libEsc(x.details):'')+'</option>').join("");}
+function libraryPage(){
+ const ei=state.libraryItems.find(x=>x.id===state.editingEquipmentId), es=state.librarySetups.find(x=>x.id===state.editingSetupId), d=es?.setup_data||{};
+ const cats=[["dart","Darts / Barrels"],["stem","Stems"],["flight","Flights"],["point","Points"]];
+ const inv=cats.map(([k,n])=>'<section class="info-panel"><div class="section-heading"><h3>'+n+'</h3><span class="muted">'+state.libraryItems.filter(x=>x.category===k).length+'</span></div>'+state.libraryItems.filter(x=>x.category===k).map(x=>'<div class="library-row"><div><b>'+libEsc(x.name)+'</b><small>'+libEsc(x.details||"")+'</small></div><div><button data-lib-edit="'+x.id+'">Edit</button><button data-lib-del="'+x.id+'">Delete</button></div></div>').join("")+'</section>').join("");
+ const setups=state.librarySetups.map(s=>{const x=s.setup_data||{},c=x.components||{};return '<article class="info-panel"><div class="library-row"><div><b>'+libEsc(s.name)+'</b><small>'+libEsc(c.dart?.name||libItem(x.dartId)?.name||"—")+' · '+libEsc(x.weight)+'g<br>'+libEsc(c.stem?.name||libItem(x.stemId)?.name||"—")+' · '+libEsc(c.flight?.name||libItem(x.flightId)?.name||"—")+' · '+libEsc(c.point?.name||libItem(x.pointId)?.name||"—")+'</small></div><div><button data-setup-edit="'+s.id+'">Edit</button><button data-setup-del="'+s.id+'">Delete</button></div></div></article>';}).join("");
+ return '<style>.library-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.library-row small{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}.library-row button{border:0;background:none;color:var(--gold);padding:5px;font-size:.78rem}.library-form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}.library-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.library-form label{display:grid;gap:5px;font-size:.8rem;color:#bbb}.library-form input,.library-form select{width:100%;background:#101215;border:1px solid #3a3d43;color:white;border-radius:9px;padding:12px;font:inherit}.library-form .wide{grid-column:1/-1}@media(max-width:600px){.library-form-grid{grid-template-columns:1fr}.library-form .wide{grid-column:auto}}</style>'+
+ '<section class="page-intro"><p class="eyebrow">YOUR EQUIPMENT COLLECTION</p><h1>My Dart <span>Library</span></h1><p class="muted">Store components once, then reuse them in named setups.</p></section>'+
+ (state.libraryError?'<p class="match-notice">'+libEsc(state.libraryError)+'</p>':'')+(state.libraryLoading?'<p class="muted">Loading…</p>':'')+
+ '<section class="library-form"><h2>'+(ei?'Edit equipment':'Add equipment')+'</h2><form id="equipment-form"><div class="library-form-grid"><label>Category<select id="lib-cat">'+cats.map(([k,n])=>'<option value="'+k+'" '+(ei?.category===k?'selected':'')+'>'+n+'</option>').join("")+'</select></label><label>Name / model<input id="lib-name" required value="'+libEsc(ei?.name||'')+'" placeholder="e.g. Target NX90"></label><label class="wide">Details (optional)<input id="lib-details" value="'+libEsc(ei?.details||'')+'" placeholder="e.g. 90% tungsten"></label></div><button class="primary-button full-width" type="submit">'+(ei?'Save equipment':'Add to inventory')+'</button>'+(ei?'<button class="secondary-button full-width" type="button" data-lib-cancel>Edit cancelled</button>':'')+'</form></section>'+
+ '<div class="library-grid">'+inv+'</div>'+
+ '<section class="library-form" id="setup-builder"><h2>'+(es?'Edit saved setup':'Build a dart setup')+'</h2><form id="setup-form"><div class="library-form-grid"><label class="wide">Setup name<input id="s-name" required value="'+libEsc(es?.name||'')+'" placeholder="e.g. NX90 Silver"></label><label>Dart / barrel<select id="s-dart" required>'+libOptions("dart",d.dartId)+'</select></label><label>Weight (grams)<input id="s-weight" type="number" min="1" max="80" step=".1" required value="'+libEsc(d.weight||'')+'"></label><label>Stem<select id="s-stem" required>'+libOptions("stem",d.stemId)+'</select></label><label>Flight<select id="s-flight" required>'+libOptions("flight",d.flightId)+'</select></label><label class="wide">Point<select id="s-point" required>'+libOptions("point",d.pointId)+'</select></label></div><button class="primary-button full-width" type="submit">'+(es?'Save setup changes':'Save dart setup')+'</button>'+(es?'<button class="secondary-button full-width" type="button" data-setup-cancel>Cancel</button>':'')+'</form></section>'+
+ '<section class="section-block"><div class="section-heading"><h2>Saved dart setups</h2><span class="muted">'+state.librarySetups.length+' SAVED</span></div>'+(setups||'<p class="muted">No saved setups yet. Add your equipment and build your first setup.</p>')+'</section>';
+}
+async function saveLibEquipment(form){const item={id:state.editingEquipmentId||libId(),category:form.querySelector("#lib-cat").value,name:form.querySelector("#lib-name").value.trim(),details:form.querySelector("#lib-details").value.trim()};try{await apiRequest("/api/equipment",{method:"POST",body:JSON.stringify({action:state.editingEquipmentId?"update":"add",item})});state.editingEquipmentId=null;await loadLibrary();}catch(e){state.libraryError=e.message;render();}}
+async function saveLibSetup(form){const id=state.editingSetupId||libId(),ids={dartId:form.querySelector("#s-dart").value,stemId:form.querySelector("#s-stem").value,flightId:form.querySelector("#s-flight").value,pointId:form.querySelector("#s-point").value},components={};for(const [k,v] of Object.entries(ids)){const it=libItem(v);if(!it){state.libraryError="Choose all four equipment components.";render();return;}components[k.replace("Id","")]={id:it.id,name:it.name,category:it.category,details:it.details||""};}const setup={id,name:form.querySelector("#s-name").value.trim(),setupData:{weight:Number(form.querySelector("#s-weight").value),...ids,components}};try{await apiRequest("/api/setups",{method:"POST",body:JSON.stringify({action:state.editingSetupId?"update":"add",setup})});state.editingSetupId=null;state.selectedSetupId=id;await loadLibrary();}catch(e){state.libraryError=e.message;render();}}
+
 function makeNewLeg() {
   const legNumber=state.match.completedLegs.length+1;
   return { player: createLeg(state.match.game,{doubleOut:true}), bot: createLeg(state.match.game,{doubleOut:true}), playerVisits:[], botVisits:[], botRemaining:state.match.game, botDarts:0, botPoints:0, activeTurn:legNumber%2===1?"player":"bot" };
 }
 function startMatch() {
+  const setup=selectedSetup();
   state.match={
     id: `match_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
     playedAt: new Date().toISOString(),
     game:state.game,bestOf:state.legs,legsToWin:Math.ceil(state.legs/2),
     opponent:{type:state.opponent,level:state.level},
+    dartSetupSnapshot: setup ? JSON.parse(JSON.stringify({id:setup.id,name:setup.name,...(setup.setup_data||{})})) : null,
     playerLegs:0,botLegs:0,completedLegs:[],currentLeg:null,status:"in_progress"
   };
   state.match.currentLeg=makeNewLeg();
@@ -556,6 +584,7 @@ function render() {
   else if(state.page==="match")content=state.match?.status==="complete"?matchSummary():currentMatchMarkup();
   else if(state.page==="review")content=matchReviewPage();
   else if(state.page==="history")content=historyPage();
+  else if(state.page==="library")content=libraryPage();
   else if(state.page==="ai")content=aiPage();
   else if(state.page==="training")content=simplePage("Training Centre","Focused practice to sharpen your game.","✣","Your training games");
   else if(state.page==="stats")content=simplePage("Statistics","Track your scoring, finishing and consistency.","▥","Your performance dashboard");
@@ -581,6 +610,15 @@ function render() {
     else setPage(a);
   }));
   app.querySelector("#history-month")?.addEventListener("change", el => { state.historyMonth = el.target.value; state.historyVisible = 5; render(); });
+  app.querySelector("#match-setup")?.addEventListener("change",el=>{state.selectedSetupId=el.target.value;render();});
+  app.querySelector("#equipment-form")?.addEventListener("submit",el=>{el.preventDefault();saveLibEquipment(el.currentTarget);});
+  app.querySelector("#setup-form")?.addEventListener("submit",el=>{el.preventDefault();saveLibSetup(el.currentTarget);});
+  app.querySelectorAll("[data-lib-edit]").forEach(el=>el.addEventListener("click",()=>{state.editingEquipmentId=el.dataset.libEdit;render();}));
+  app.querySelectorAll("[data-lib-cancel]").forEach(el=>el.addEventListener("click",()=>{state.editingEquipmentId=null;render();}));
+  app.querySelectorAll("[data-lib-del]").forEach(el=>el.addEventListener("click",async()=>{if(!confirm("Delete this equipment item? Historical match snapshots remain unchanged."))return;try{await apiRequest("/api/equipment",{method:"POST",body:JSON.stringify({action:"delete",id:el.dataset.libDel})});await loadLibrary();}catch(e){state.libraryError=e.message;render();}}));
+  app.querySelectorAll("[data-setup-edit]").forEach(el=>el.addEventListener("click",()=>{state.editingSetupId=el.dataset.setupEdit;render();app.querySelector("#setup-builder")?.scrollIntoView({behavior:"smooth"});}));
+  app.querySelectorAll("[data-setup-cancel]").forEach(el=>el.addEventListener("click",()=>{state.editingSetupId=null;render();}));
+  app.querySelectorAll("[data-setup-del]").forEach(el=>el.addEventListener("click",async()=>{if(!confirm("Delete this saved setup? Historical match snapshots remain unchanged."))return;try{await apiRequest("/api/setups",{method:"POST",body:JSON.stringify({action:"delete",id:el.dataset.setupDel})});if(state.selectedSetupId===el.dataset.setupDel)state.selectedSetupId="";await loadLibrary();}catch(e){state.libraryError=e.message;render();}}));
   app.querySelectorAll("[data-match-id]").forEach(el => el.addEventListener("click", () => openMatchReview(el.dataset.matchId)));
   app.querySelectorAll("[data-dart-code]").forEach(el=>el.addEventListener("click",()=>{
     if(state.dartSelections.length<3){state.dartSelections.push(el.dataset.dartCode);render();}
