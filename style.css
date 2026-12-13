@@ -1716,3 +1716,22 @@ footer span { color:var(--gold); padding:0 5px; }
   padding-right:6px !important;
   box-sizing:border-box !important;
 }
+
+
+/* Final blue-theme contrast fix for scoreboard labels, averages and entry tabs. */
+.app-shell.theme-blue .landscape-match-layout .live-player-heading,
+.app-shell.theme-blue .landscape-match-layout .live-player-heading *,
+.app-shell.theme-blue .landscape-match-layout .visit-counter,
+.app-shell.theme-blue .landscape-match-layout .reference-average,
+.app-shell.theme-blue .landscape-match-layout .reference-average *,
+.app-shell.theme-blue .landscape-match-layout .average-metric,
+.app-shell.theme-blue .landscape-match-layout .average-metric *,
+.app-shell.theme-blue .landscape-match-layout .entry-mode-switch,
+.app-shell.theme-blue .landscape-match-layout .entry-mode-switch *,
+.app-shell.theme-blue .landscape-match-layout .section-heading,
+.app-shell.theme-blue .landscape-match-layout .section-heading *,
+.app-shell.theme-blue .landscape-match-layout .checkout-panel,
+.app-shell.theme-blue .landscape-match-layout .checkout-panel * {
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+}
