@@ -154,10 +154,11 @@ function dartBoardEntry() {
   const slots=[0,1,2].map(i=>`<button class="dart-slot ${state.dartSelections[i]?"filled":""}" data-clear-slot="${i}"><small>DART ${i+1}</small><strong>${state.dartSelections[i]||"—"}</strong></button>`).join("");
   const rows=Array.from({length:20},(_,i)=>i+1);
   const columns=[["S","SINGLE"],["D","DOUBLE"],["T","TREBLE"]];
-  return `<div class="dart-board-entry"><div class="dart-slots">${slots}</div><div class="dart-target-grid">${columns.map(([prefix,label])=>`<div class="dart-target-column"><b>${label}</b>${rows.map(n=>`<button data-dart-code="${prefix}${n}">${n}</button>`).join("")}</div>`).join("")}</div><div class="bull-row"><button data-dart-code="25"><b>25</b><small>OUTER BULL</small></button><button data-dart-code="BULL"><b>50</b><small>INNER BULL</small></button><button data-dart-code="MISS"><b>MISS</b><small>NO SCORE</small></button></div><div class="score-entry-actions"><button class="secondary-button" data-action="clear-darts">Clear</button><button class="primary-button" data-action="submit-visit" ${state.dartSelections.length!==3?"disabled":""}>CONFIRM DARTS</button></div></div>`;
+  return `<div class="dart-board-entry"><div class="dart-slots">${slots}</div><div class="dart-target-grid">${columns.map(([prefix,label])=>`<div class="dart-target-column"><b>${label}</b>${rows.map(n=>`<button data-dart-code="${prefix}${n}">${n}</button>`).join("")}</div>`).join("")}</div><div class="bull-row"><button data-dart-code="25"><b>25</b><small>OUTER BULL</small></button><button data-dart-code="BULL"><b>50</b><small>INNER BULL</small></button><button data-dart-code="MISS"><b>MISS</b><small>NO SCORE</small></button><button data-dart-code="MISS_DOUBLE"><b>MISS D</b><small>MISSED DOUBLE</small></button></div><div class="score-entry-actions"><button class="secondary-button" data-action="clear-darts">Clear</button><button class="primary-button" data-action="submit-visit" ${state.dartSelections.length!==3?"disabled":""}>CONFIRM DARTS</button></div></div>`;
 }
 function dartFromCode(code) {
   if (code==="MISS") return {score:0};
+  if (code==="MISS_DOUBLE") return {score:0,isDoubleAttempt:true};
   if (code==="BULL") return {score:50,isDouble:true,isBull:true};
   if (code==="25") return {score:25};
   const mult=code[0], n=Number(code.slice(1));
@@ -219,6 +220,8 @@ function pooledFirstNine(completedLegs, currentVisits, side) {
 
 function currentMatchMarkup() {
   const m=state.match, leg=m.currentLeg;
+  // Once a player reaches a finishable score, use individual darts automatically.
+  if (leg.player.remaining <= 170 && state.entryMode === "total") state.entryMode = "darts";
   const playerAvg=threeDartAverage(leg.player);
   const botAvg=leg.botDarts ? (leg.botPoints/leg.botDarts)*3 : 0;
   const playerFirstNine=firstNineTotals(leg.player.visits);
@@ -266,16 +269,16 @@ function matchSideStats(legs, side) {
   const points = legs.reduce((n, leg) => n + Number(leg[isPlayer ? "playerPoints" : "botPoints"] || 0), 0);
   const first9Darts = legs.reduce((n, leg) => n + Number(leg[isPlayer ? "playerFirstNineDarts" : "botFirstNineDarts"] || 0), 0);
   const first9Points = legs.reduce((n, leg) => n + Number(leg[isPlayer ? "playerFirstNinePoints" : "botFirstNinePoints"] || 0), 0);
-  const checkoutVisits = visits.filter(v => Number(v.before) >= 2 && Number(v.before) <= 170);
   const checkouts = visits.filter(v => v.checkout);
-  const checkoutRate = checkoutVisits.length ? checkouts.length / checkoutVisits.length * 100 : null;
+  const checkoutAttempts = visits.reduce((total,v)=>total + Number(v.manualCheckout ? (v.checkoutAttempts || 0) : (v.checkoutAttempts ?? (v.darts || []).filter(d=>d.isDouble || d.isBull || d.isDoubleAttempt).length)),0);
+  const checkoutRate = checkoutAttempts ? checkouts.length / checkoutAttempts * 100 : null;
   const highestFinish = checkouts.reduce((best, v) => Math.max(best, Number(v.before) || 0), 0);
   const highestScore = visits.filter(v => !v.bust).reduce((best, v) => Math.max(best, Number(v.pointsScored) || 0), 0);
   const legDarts = legs.map(leg => Number(leg[isPlayer ? "playerDarts" : "botDarts"] || 0)).filter(n => n > 0);
   return {
     average: darts ? points / darts * 3 : 0,
     first9: first9Darts ? first9Points / first9Darts * 3 : 0,
-    checkoutRate, checkouts: checkouts.length, checkoutAttempts: checkoutVisits.length,
+    checkoutRate, checkouts: checkouts.length, checkoutAttempts,
     highestFinish, highestScore,
     bestLeg: legDarts.length ? Math.min(...legDarts) : 0,
     worstLeg: legDarts.length ? Math.max(...legDarts) : 0
@@ -294,7 +297,7 @@ function performanceComparison(legs) {
     [player.bestLeg ? `${player.bestLeg} DARTS` : "—", "BEST LEG", bot.bestLeg ? `${bot.bestLeg} DARTS` : "—"],
     [player.worstLeg ? `${player.worstLeg} DARTS` : "—", "WORST LEG", bot.worstLeg ? `${bot.worstLeg} DARTS` : "—"]
   ];
-  return `<section class="info-panel performance-panel"><div class="section-heading"><h2>Performance overview</h2><span class="muted">YOU vs BOT</span></div><div class="comparison-grid">${rows.map(([left,label,right]) => `<div class="comparison-value player-value">${left}</div><div class="comparison-label">${label}</div><div class="comparison-value bot-value">${right}</div>`).join("")}</div><p class="tiny muted comparison-note">Checkout rate is successful checkout visits divided by visits taken from a finishable score (170 or less).</p></section>`;
+  return `<section class="info-panel performance-panel"><div class="section-heading"><h2>Performance overview</h2><span class="muted">YOU vs BOT</span></div><div class="comparison-grid">${rows.map(([left,label,right]) => `<div class="comparison-value player-value">${left}</div><div class="comparison-label">${label}</div><div class="comparison-value bot-value">${right}</div>`).join("")}</div><p class="tiny muted comparison-note">Checkout rate is successful checkouts divided by recorded darts thrown at a double. Use MISS D when you miss a double; ordinary misses are not counted as double attempts.</p></section>`;
 }
 function legReviewMarkup(legs, compact = false) {
   return `<section class="info-panel"><div class="section-heading"><h2>Leg breakdown</h2><span class="muted">${legs.length} LEGS</span></div>${legs.map((leg,i) => {
