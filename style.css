@@ -1735,3 +1735,31 @@ footer span { color:var(--gold); padding:0 5px; }
   color:#ffffff !important;
   -webkit-text-fill-color:#ffffff !important;
 }
+
+
+/* Blue theme: dark, legible select controls across match setup and dart selection. */
+.app-shell.theme-blue select,
+.app-shell.theme-blue select.history-filter,
+.app-shell.theme-blue .rules-row select,
+.app-shell.theme-blue #match-setup,
+.app-shell.theme-blue #display-layout,
+.app-shell.theme-blue #colour-theme,
+.app-shell.theme-blue #bot-delay {
+  appearance:auto !important;
+  -webkit-appearance:auto !important;
+  background-color:#151f30 !important;
+  background-image:none !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  border:1px solid #0078ff !important;
+  border-radius:8px !important;
+  box-shadow:none !important;
+}
+.app-shell.theme-blue select option {
+  background-color:#151f30 !important;
+  color:#ffffff !important;
+}
+.app-shell.theme-blue select:focus {
+  outline:2px solid #0078ff !important;
+  outline-offset:2px !important;
+}
