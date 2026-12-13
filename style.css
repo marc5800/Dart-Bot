@@ -1522,3 +1522,19 @@ footer span { color:var(--gold); padding:0 5px; }
 .theme-blue .landscape-match-layout .secondary-button {
   border-color:#354253 !important;
 }
+
+
+/* Tighten vertical spacing in the existing Side-by-Side view only.
+   Keep its current order and sizing; remove the oversized blank area. */
+.layout-side-by-side {
+  min-height:0 !important;
+  height:auto !important;
+  align-content:start !important;
+  row-gap:8px !important;
+}
+.layout-side-by-side .reference-score-grid,
+.layout-side-by-side .checkout-panel,
+.layout-side-by-side .turn-status,
+.layout-side-by-side .reference-entry-panel {
+  align-self:start !important;
+}
