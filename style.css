@@ -1686,3 +1686,33 @@ footer span { color:var(--gold); padding:0 5px; }
 .theme-blue .brand-mark {
   color:#ffffff !important;
 }
+
+
+/* Blue game screen: force crisp white typography and distinguish S/D/T sockets. */
+.app-shell.theme-blue .landscape-match-layout,
+.app-shell.theme-blue .landscape-match-layout * {
+  color:#ffffff !important;
+}
+
+/* Socket buttons: singles lightest, doubles mid-tone, trebles darkest. */
+.app-shell.theme-blue .dart-target-grid > .dart-target-column:nth-child(1) button {
+  background:#454b54 !important;
+  border-color:#555d68 !important;
+}
+.app-shell.theme-blue .dart-target-grid > .dart-target-column:nth-child(2) button {
+  background:#373e48 !important;
+  border-color:#48515d !important;
+}
+.app-shell.theme-blue .dart-target-grid > .dart-target-column:nth-child(3) button {
+  background:#292f39 !important;
+  border-color:#3b444f !important;
+}
+
+/* Thin blue rails frame the double socket without adding visual clutter. */
+.app-shell.theme-blue .dart-target-grid > .dart-target-column:nth-child(2) {
+  border-left:1px solid #0078ff !important;
+  border-right:1px solid #0078ff !important;
+  padding-left:6px !important;
+  padding-right:6px !important;
+  box-sizing:border-box !important;
+}
