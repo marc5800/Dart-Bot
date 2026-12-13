@@ -1660,3 +1660,29 @@ footer span { color:var(--gold); padding:0 5px; }
     display:none !important;
   }
 }
+
+
+/* Blue theme readability: all labels, headings, values and control text are bright white. */
+.theme-blue,
+.theme-blue * {
+  color:#ffffff !important;
+}
+.theme-blue input,
+.theme-blue select,
+.theme-blue textarea,
+.theme-blue option,
+.theme-blue button {
+  color:#ffffff !important;
+}
+.theme-blue .live-player > strong,
+.theme-blue .reference-average b,
+.theme-blue .average-metric b,
+.theme-blue .dart-target-column button,
+.theme-blue .bull-row b,
+.theme-blue .total-score-display,
+.theme-blue .number-pad button {
+  color:#ffffff !important;
+}
+.theme-blue .brand-mark {
+  color:#ffffff !important;
+}
