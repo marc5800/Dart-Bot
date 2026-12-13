@@ -12,7 +12,7 @@ const state = {
   saveStatus: "",
   historyMatches: [], historyLoading: false, historyError: "", historyMonth: "all", historyVisible: 5, selectedHistoryMatch: null, reviewLoading: false,
   aiProfile: null, aiLoading: false, aiError: "",
-  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") || "classic", botTimer: null,
+  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") || "classic", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
   libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: localStorage.getItem("dartsbot_default_setup_id") || "", defaultSetupId: localStorage.getItem("dartsbot_default_setup_id") || "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
 };
@@ -139,6 +139,7 @@ function playSetup() {
     <h3>Match format</h3><div class="format-grid">${[5,7,9,11].map(n=>`<button class="format-card ${state.legs===n?"selected":""}" data-legs="${n}">Best of ${n}</button>`).join("")}</div>
     <div class="rules-row"><span>Checkout rules</span><b>Double out</b></div>
     <div class="rules-row"><label for="display-layout">Game display</label><select id="display-layout" class="history-filter"><option value="classic" ${state.displayLayout==="classic"?"selected":""}>Classic layout</option><option value="side-by-side" ${state.displayLayout==="side-by-side"?"selected":""}>Side-by-Side layout</option></select></div>
+    <div class="rules-row"><label for="colour-theme">Colour scheme</label><select id="colour-theme" class="history-filter"><option value="gold" ${state.colourTheme==="gold"?"selected":""}>Classic gold</option><option value="blue" ${state.colourTheme==="blue"?"selected":""}>Charcoal &amp; blue</option></select></div>
     <div class="rules-row"><label for="bot-delay">Bot visit delay</label><select id="bot-delay" class="history-filter">${[3,6,9,12].map(n=>`<option value="${n}" ${state.botDelay===n?"selected":""}>${n} seconds</option>`).join("")}</select></div>
     <button class="primary-button full-width" data-action="start-match">Start match <span>→</span></button>
     <p class="tiny muted">Best of ${state.legs}: first to ${Math.ceil(state.legs/2)} legs wins.</p>
@@ -684,7 +685,7 @@ function render() {
   else if(state.page==="stats")content=simplePage("Statistics","Track your scoring, finishing and consistency.","▥","Your performance dashboard");
   else content=simplePage("Match History","Every match, every leg and every improvement.","◷","Your match history");
 
-  app.innerHTML=`<div class="app-shell ${state.page==="match"?"match-active":""}"><header class="topbar"><button class="brand" data-action="dashboard"><span class="brand-mark">◎</span><span>DARTS <b>BOT</b><small>YOUR GAME. YOUR PROGRESS.</small></span></button><button class="profile-button" aria-label="Profile">MB</button></header><main>${content}</main><nav class="bottom-nav" aria-label="Main navigation">${navItems.map(([page,icon,label])=>`<button class="${state.page===page?"current":""}" data-action="${page}"><span>${icon}</span><small>${label}</small></button>`).join("")}</nav><footer>DARTS BOT <span>·</span> BUILDING YOUR GAME, ONE VISIT AT A TIME</footer></div>`;
+  app.innerHTML=`<div class="app-shell ${state.page==="match"?"match-active":""} ${state.colourTheme==="blue"?"theme-blue":""}"><header class="topbar"><button class="brand" data-action="dashboard"><span class="brand-mark">◎</span><span>DARTS <b>BOT</b><small>YOUR GAME. YOUR PROGRESS.</small></span></button><button class="profile-button" aria-label="Profile">MB</button></header><main>${content}</main><nav class="bottom-nav" aria-label="Main navigation">${navItems.map(([page,icon,label])=>`<button class="${state.page===page?"current":""}" data-action="${page}"><span>${icon}</span><small>${label}</small></button>`).join("")}</nav><footer>DARTS BOT <span>·</span> BUILDING YOUR GAME, ONE VISIT AT A TIME</footer></div>`;
 
   app.querySelectorAll("[data-action]").forEach(el=>el.addEventListener("click",()=>{
     const a=el.dataset.action;
@@ -738,6 +739,7 @@ function render() {
   }));
   app.querySelector("#bot-delay")?.addEventListener("change", el=>{state.botDelay=Number(el.target.value);localStorage.setItem("dartsbot_bot_delay",String(state.botDelay));});
   app.querySelector("#display-layout")?.addEventListener("change", el=>{state.displayLayout=el.target.value;localStorage.setItem("dartsbot_display_layout",state.displayLayout);});
+  app.querySelector("#colour-theme")?.addEventListener("change", el=>{state.colourTheme=el.target.value;localStorage.setItem("dartsbot_colour_theme",state.colourTheme);render();});
   app.querySelectorAll("[data-opponent]").forEach(el=>el.addEventListener("click",()=>{state.opponent=el.dataset.opponent;render();if(state.opponent==="personal")loadAiProfile();}));
   app.querySelectorAll("[data-level]").forEach(el=>el.addEventListener("click",()=>{state.level=Number(el.dataset.level);render();}));
   app.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>{state.game=Number(el.dataset.game);render();}));
