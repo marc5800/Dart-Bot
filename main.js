@@ -418,9 +418,9 @@ async function loadAiProfile() {
       try {const d=await apiRequest("/api/matches/"+encodeURIComponent(m.id));return d.match||null;} catch{return null;}
     }));
     const usable=details.filter(m=>m&&Array.isArray(m.legs)&&m.legs.length);
-    const records=usable.map(m=>({date:m.playedAt||m.played_at,stats:matchSideStats(m.legs,"player")})).filter(x=>x.stats&&x.stats.darts>0);
+    const records=usable.map(m=>({date:m.playedAt||m.played_at,legs:m.legs,stats:matchSideStats(m.legs,"player")})).filter(x=>x.stats&&x.stats.average>0);
     records.sort((a,b)=>new Date(b.date)-new Date(a.date));
-    const avgOf=items=>{const darts=items.reduce((n,x)=>n+x.stats.darts,0),points=items.reduce((n,x)=>n+x.stats.points,0);return darts?points/darts*3:0;};
+    const avgOf=items=>{const darts=items.reduce((n,x)=>n+x.legs.reduce((a,l)=>a+Number(l.playerDarts||0),0),0),points=items.reduce((n,x)=>n+x.legs.reduce((a,l)=>a+Number(l.playerPoints||0),0),0);return darts?points/darts*3:0;};
     const recent5=records.slice(0,5),recent10=records.slice(0,10);
     const overall=records;
     const a5=avgOf(recent5),a10=avgOf(recent10),all=avgOf(overall);
@@ -696,7 +696,7 @@ function render() {
     render();
   }));
   app.querySelector("#bot-delay")?.addEventListener("change", el=>{state.botDelay=Number(el.target.value);localStorage.setItem("dartsbot_bot_delay",String(state.botDelay));});
-  app.querySelectorAll("[data-opponent]").forEach(el=>el.addEventListener("click",()=>{state.opponent=el.dataset.opponent;render();}));
+  app.querySelectorAll("[data-opponent]").forEach(el=>el.addEventListener("click",()=>{state.opponent=el.dataset.opponent;render();if(state.opponent==="personal")loadAiProfile();}));
   app.querySelectorAll("[data-level]").forEach(el=>el.addEventListener("click",()=>{state.level=Number(el.dataset.level);render();}));
   app.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>{state.game=Number(el.dataset.game);render();}));
   app.querySelectorAll("[data-legs]").forEach(el=>el.addEventListener("click",()=>{state.legs=Number(el.dataset.legs);render();}));
