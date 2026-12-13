@@ -150,11 +150,26 @@ function opponentName() {
 function activeLeg() { return state.match?.currentLeg; }
 function playerLabel() { return "YOU"; }
 
+function previewDartEntry() {
+  const before=state.match.currentLeg.player.remaining;
+  let remaining=before, checkout=false, bust=false;
+  for(const code of state.dartSelections) {
+    const dart=dartFromCode(code);
+    const next=remaining-dart.score;
+    if(next<0 || next===1 || (next===0 && !(dart.isDouble || dart.isBull))) { bust=true; break; }
+    remaining=next;
+    if(remaining===0) { checkout=true; break; }
+  }
+  return {before,remaining:bust?before:remaining,checkout,bust,ended:checkout||bust};
+}
 function dartBoardEntry() {
+  const preview=previewDartEntry();
   const slots=[0,1,2].map(i=>`<button class="dart-slot ${state.dartSelections[i]?"filled":""}" data-clear-slot="${i}"><small>DART ${i+1}</small><strong>${state.dartSelections[i]||"—"}</strong></button>`).join("");
   const rows=Array.from({length:20},(_,i)=>i+1);
   const columns=[["S","SINGLE"],["D","DOUBLE"],["T","TREBLE"]];
-  return `<div class="dart-board-entry"><div class="dart-slots">${slots}</div><div class="dart-target-grid">${columns.map(([prefix,label])=>`<div class="dart-target-column"><b>${label}</b>${rows.map(n=>`<button data-dart-code="${prefix}${n}">${n}</button>`).join("")}</div>`).join("")}</div><div class="bull-row"><button data-dart-code="25"><b>25</b><small>OUTER BULL</small></button><button data-dart-code="BULL"><b>50</b><small>INNER BULL</small></button><button data-dart-code="MISS"><b>MISS</b><small>NO SCORE</small></button><button data-dart-code="MISS_DOUBLE"><b>MISS D</b><small>MISSED DOUBLE</small></button></div><div class="score-entry-actions"><button class="secondary-button" data-action="clear-darts">Clear</button><button class="primary-button" data-action="submit-visit" ${state.dartSelections.length!==3?"disabled":""}>CONFIRM DARTS</button></div></div>`;
+  const canConfirm=state.dartSelections.length===3 || preview.ended;
+  const remainingText=preview.checkout?"CHECKOUT":preview.bust?"BUST":preview.remaining;
+  return `<div class="dart-board-entry"><div class="dart-entry-remaining"><small>REMAINING</small><strong>${remainingText}</strong></div><div class="dart-slots">${slots}</div><div class="dart-target-grid">${columns.map(([prefix,label])=>`<div class="dart-target-column"><b>${label}</b>${rows.map(n=>`<button data-dart-code="${prefix}${n}" ${preview.ended?"disabled":""}>${n}</button>`).join("")}</div>`).join("")}</div><div class="bull-row"><button data-dart-code="25" ${preview.ended?"disabled":""}><b>25</b><small>OUTER BULL</small></button><button data-dart-code="BULL" ${preview.ended?"disabled":""}><b>50</b><small>INNER BULL</small></button><button data-dart-code="MISS" ${preview.ended?"disabled":""}><b>MISS</b><small>NO SCORE</small></button><button data-dart-code="MISS_DOUBLE" ${preview.ended?"disabled":""}><b>MISS D</b><small>MISSED DOUBLE</small></button></div><div class="score-entry-actions"><button class="secondary-button" data-action="clear-darts">Clear</button><button class="primary-button" data-action="submit-visit" ${canConfirm?"":"disabled"}>CONFIRM DARTS</button></div></div>`;
 }
 function dartFromCode(code) {
   if (code==="MISS") return {score:0};
@@ -251,7 +266,7 @@ function currentMatchMarkup() {
   <section class="score-entry-panel reference-entry-panel"><div class="section-heading"><h2>SCORE ENTRY</h2><button class="score-undo-icon" type="button" data-action="undo" aria-label="Undo last visit" title="Undo last visit">↶</button></div>
     ${modeToggle}
     ${state.entryMode==="total"?totalEntry:dartEntry}
-    <p class="tiny muted">At 170 or below, scoring switches automatically to individual darts. Use MISS D whenever a dart misses the double; use MISS for other misses. This keeps your checkout statistics accurate.</p>
+    <p class="tiny muted">At 170 or below, scoring switches automatically to individual darts. A dart counts as a double attempt only when a one-dart checkout was available before it was thrown. Use MISS D for a zero-score missed double.</p>
   </section>
   ${state.notice?`<div class="match-notice">${state.notice}</div>`:""}
   <section class="info-panel"><div class="section-heading"><h2>Recent visits</h2></div>
@@ -473,10 +488,16 @@ async function saveLibEquipment(form){const item={id:state.editingEquipmentId||l
 async function saveLibSetup(form){const id=state.editingSetupId||libId(),ids={dartId:form.querySelector("#s-dart").value,stemId:form.querySelector("#s-stem").value,flightId:form.querySelector("#s-flight").value,pointId:form.querySelector("#s-point").value},components={};for(const [k,v] of Object.entries(ids)){const it=libItem(v);if(!it){state.libraryError="Choose all four equipment components.";render();return;}components[k.replace("Id","")]={id:it.id,name:it.name,category:it.category,details:it.details||""};}const setup={id,name:form.querySelector("#s-name").value.trim(),setupData:{weight:Number(form.querySelector("#s-weight").value),...ids,components}};try{await apiRequest("/api/setups",{method:"POST",body:JSON.stringify({action:state.editingSetupId?"update":"add",setup})});state.editingSetupId=null;state.selectedSetupId=id;await loadLibrary();}catch(e){state.libraryError=e.message;render();}}
 
 function makeNewLeg() {
+  state.entryMode="total";
+  state.dartSelections=[];
+  state.scoreInput="";
   const legNumber=state.match.completedLegs.length+1;
   return { player: createLeg(state.match.game,{doubleOut:true}), bot: createLeg(state.match.game,{doubleOut:true}), playerVisits:[], botVisits:[], botRemaining:state.match.game, botDarts:0, botPoints:0, activeTurn:legNumber%2===1?"player":"bot" };
 }
 function startMatch() {
+  state.entryMode="total";
+  state.dartSelections=[];
+  state.scoreInput="";
   const setup=selectedSetup();
   state.match={
     id: `match_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
@@ -605,9 +626,24 @@ function submitPlayerVisit() {
   try {
     if(state.match.currentLeg.activeTurn!=="player")throw new Error("Wait for the bot to finish its visit.");
     const codes=state.dartSelections;
-    if(codes.length!==3)throw new Error("Select all three darts before submitting.");
+    const preview=previewDartEntry();
+    if(!codes.length)throw new Error("Enter at least one dart.");
+    if(codes.length!==3 && !preview.ended)throw new Error("Enter the next dart, or confirm once you've checked out or bust.");
+    let remaining=state.match.currentLeg.player.remaining;
+    const darts=[];
+    for(const code of codes) {
+      const dart=dartFromCode(code);
+      // A one-dart finish was available before this throw: a non-finishing hit is a missed-double attempt.
+      const oneDartCheckout=Boolean(checkoutRoute(remaining,1));
+      if(oneDartCheckout && !(dart.isDouble || dart.isBull)) dart.isDoubleAttempt=true;
+      darts.push(dart);
+      const next=remaining-dart.score;
+      if(next<0 || next===1 || (next===0 && !(dart.isDouble || dart.isBull))) break;
+      remaining=next;
+      if(remaining===0) break;
+    }
     saveUndoSnapshot();
-    scoreDarts(codes.map(dartFromCode));
+    scoreDarts(darts);
     state.dartSelections=[];
     render();
   } catch(err){state.notice=err.message;render();}
@@ -679,7 +715,7 @@ function render() {
   app.querySelectorAll("[data-setup-del]").forEach(el=>el.addEventListener("click",async()=>{if(!confirm("Delete this saved setup? Historical match snapshots remain unchanged."))return;try{await apiRequest("/api/setups",{method:"POST",body:JSON.stringify({action:"delete",id:el.dataset.setupDel})});if(state.selectedSetupId===el.dataset.setupDel)state.selectedSetupId="";await loadLibrary();}catch(e){state.libraryError=e.message;render();}}));
   app.querySelectorAll("[data-match-id]").forEach(el => el.addEventListener("click", () => openMatchReview(el.dataset.matchId)));
   app.querySelectorAll("[data-dart-code]").forEach(el=>el.addEventListener("click",()=>{
-    if(state.dartSelections.length<3){state.dartSelections.push(el.dataset.dartCode);render();}
+    if(state.dartSelections.length<3 && !previewDartEntry().ended){state.dartSelections.push(el.dataset.dartCode);render();}
   }));
   app.querySelectorAll("[data-clear-slot]").forEach(el=>el.addEventListener("click",()=>{
     const i=Number(el.dataset.clearSlot);state.dartSelections.splice(i,1);render();
