@@ -104,6 +104,7 @@ function setPage(page) {
 }
 function metric(value,label) { return `<article class="metric"><span class="metric-symbol">✦</span><strong>${value}</strong><small>${label}</small></article>`; }
 function feature(icon,title,desc,page) { return `<button class="feature-card" data-action="${page}"><span>${icon}</span><b>${title}</b><small>${desc}</small></button>`; }
+function featureRow(icon,title,desc,page) { return `<button class="feature-row" data-action="${page}"><span class="feature-row-icon">${icon}</span><span class="feature-row-copy"><b>${title}</b><small>${desc}</small></span><span class="feature-row-arrow">›</span></button>`; }
 
 function dashboard() {
   return `<section class="welcome">
@@ -113,7 +114,7 @@ function dashboard() {
   </section>
   <section class="metric-grid dashboard-metric-grid">${metric("—","AVG")}${metric("—","FIRST 9 AVG.")}</section>
   <section class="section-block"><div class="section-heading"><h2>Your darts centre</h2><span class="muted">OVERVIEW</span></div>
-  <div class="feature-grid">${feature("✣","Training Centre","Practice and improve","training")}${feature("▥","Statistics","See your performance","stats")}${feature("◷","Match History","Review previous games","history")}${feature("✧","My AI Opponent","Your evolving rival","ai")}</div></section>`;
+  <div class="feature-list">${featureRow("✣","Training Centre","Practice and improve","training")}${featureRow("▥","Statistics","See your performance","stats")}${featureRow("◷","Match History","Review previous games","history")}${featureRow("✧","My AI Opponent","Your evolving rival","ai")}</div></section>`;
 }
 
 function levelCards() {
