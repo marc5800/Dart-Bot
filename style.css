@@ -1467,3 +1467,58 @@ footer span { color:var(--gold); padding:0 5px; }
 .theme-blue .feature-row,
 .theme-blue .info-panel,
 .theme-blue .score-entry-panel { border-color:var(--line); }
+
+
+/* Blue theme final override for the landscape/tablet game screen.
+   These rules intentionally follow the legacy landscape gold overrides. */
+.theme-blue.match-active {
+  background:#0b0f17 !important;
+}
+.theme-blue .landscape-match-layout .reference-score-grid .live-player,
+.theme-blue .landscape-match-layout .reference-score-grid .live-player.bot-player {
+  background:linear-gradient(145deg,#103f91,#09265a) !important;
+  border:1px solid #246dc6 !important;
+}
+.theme-blue .landscape-match-layout .reference-score-grid .live-player.is-throwing,
+.theme-blue .landscape-match-layout .reference-score-grid .live-player.is-active {
+  border:2px solid #20adff !important;
+  box-shadow:0 0 16px rgba(21,156,255,.38) !important;
+}
+.theme-blue .landscape-match-layout .reference-score-grid .live-player > strong {
+  color:#fff !important;
+}
+.theme-blue .landscape-match-layout .reference-score-grid .live-player-heading > small,
+.theme-blue .landscape-match-layout .reference-average b,
+.theme-blue .landscape-match-layout .checkout-panel small {
+  color:#53baff !important;
+}
+.theme-blue .landscape-match-layout .reference-average {
+  border-color:rgba(255,255,255,.35) !important;
+}
+.theme-blue .landscape-match-layout .checkout-panel {
+  background:linear-gradient(110deg,#0c3479,#0755b8) !important;
+  border:1px solid #159cff !important;
+  color:#fff !important;
+}
+.theme-blue .landscape-match-layout .score-entry-panel {
+  background:#151a22 !important;
+  border-color:#354253 !important;
+}
+.theme-blue .landscape-match-layout .number-pad button {
+  background:linear-gradient(145deg,#0965d9,#063b9b) !important;
+  color:#fff !important;
+  border:1px solid #167ce8 !important;
+}
+.theme-blue .landscape-match-layout .primary-button,
+.theme-blue .landscape-match-layout .confirm-score {
+  background:linear-gradient(110deg,#159cff,#0755cf) !important;
+  color:#fff !important;
+}
+.theme-blue .landscape-match-layout .entry-mode-switch button.active {
+  background:#092e61 !important;
+  color:#53baff !important;
+}
+.theme-blue .landscape-match-layout .score-undo-icon,
+.theme-blue .landscape-match-layout .secondary-button {
+  border-color:#354253 !important;
+}
