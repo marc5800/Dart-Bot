@@ -1391,3 +1391,79 @@ footer span { color:var(--gold); padding:0 5px; }
   .layout-side-by-side .reference-average b{font-size:clamp(17px,4.5vw,24px) !important;}
   .layout-side-by-side .reference-average span{font-size:9px !important;}
 }
+
+
+/* Optional blue colour scheme. Classic gold remains the default. */
+.theme-blue {
+  --gold: #159cff;
+  --gold-soft: #092b60;
+  --panel: #151a22;
+  --panel-2: #202936;
+  --line: #354253;
+}
+.theme-blue .brand b,
+.theme-blue .brand-mark,
+.theme-blue .eyebrow,
+.theme-blue h1 span,
+.theme-blue .metric-symbol,
+.theme-blue .section-heading .muted,
+.theme-blue .hero-icon,
+.theme-blue .hero-cta b,
+.theme-blue .arrow,
+.theme-blue .feature-row-icon,
+.theme-blue .feature-row-arrow,
+.theme-blue .bottom-nav button.current,
+.theme-blue .live-player > strong,
+.theme-blue .live-player > small,
+.theme-blue .reference-average b,
+.theme-blue .checkout-panel small,
+.theme-blue .checkout-panel strong,
+.theme-blue .match-leg-score strong,
+.theme-blue .match-result strong,
+.theme-blue .visit-row > b {
+  color: var(--gold);
+}
+.theme-blue .brand-mark { background: var(--gold); color: #07111f; }
+.theme-blue .reference-score-grid .live-player {
+  background: linear-gradient(145deg,#103f91,#09265a);
+  border-color: #246dc6;
+}
+.theme-blue .reference-score-grid .live-player.is-throwing {
+  border: 2px solid #20adff;
+  box-shadow: 0 0 16px rgba(21,156,255,.38);
+}
+.theme-blue .reference-score-grid .live-player > strong { color:#fff; }
+.theme-blue .reference-average { border-color:rgba(255,255,255,.28); }
+.theme-blue .checkout-panel {
+  background:linear-gradient(110deg,#0c3479,#0755b8);
+  border:1px solid #159cff;
+}
+.theme-blue .primary-button,
+.theme-blue .confirm-score {
+  background:linear-gradient(110deg,#159cff,#0755cf);
+  color:#fff;
+}
+.theme-blue .number-pad button {
+  background:linear-gradient(145deg,#0965d9,#063b9b);
+  color:#fff;
+}
+.theme-blue .number-pad button:active { background:#168fff; }
+.theme-blue .entry-mode-switch button.active,
+.theme-blue .active-turn {
+  background:#092e61;
+  color:#53baff;
+}
+.theme-blue .match-notice {
+  border-color:#126fbd;
+  background:#10253b;
+  color:#d9efff;
+}
+.theme-blue .hero-cta {
+  border-color:#126fbd;
+  background:linear-gradient(110deg,#10243a,#171a20);
+}
+.theme-blue .metric,
+.theme-blue .feature-list,
+.theme-blue .feature-row,
+.theme-blue .info-panel,
+.theme-blue .score-entry-panel { border-color:var(--line); }
