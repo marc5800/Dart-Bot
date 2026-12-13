@@ -1395,8 +1395,8 @@ footer span { color:var(--gold); padding:0 5px; }
 
 /* Optional blue colour scheme. Classic gold remains the default. */
 .theme-blue {
-  --gold: #159cff;
-  --gold-soft: #092b60;
+  --gold: #0078ff;
+  --gold-soft: #00264d;
   --panel: #151a22;
   --panel-2: #202936;
   --line: #354253;
@@ -1429,37 +1429,37 @@ footer span { color:var(--gold); padding:0 5px; }
   border-color: #246dc6;
 }
 .theme-blue .reference-score-grid .live-player.is-throwing {
-  border: 2px solid #20adff;
+  border: 2px solid #0078ff;
   box-shadow: 0 0 16px rgba(21,156,255,.38);
 }
 .theme-blue .reference-score-grid .live-player > strong { color:#fff; }
 .theme-blue .reference-average { border-color:rgba(255,255,255,.28); }
 .theme-blue .checkout-panel {
-  background:linear-gradient(110deg,#0c3479,#0755b8);
-  border:1px solid #159cff;
+  background:linear-gradient(110deg,#004a99,#005bbd);
+  border:1px solid #0078ff;
 }
 .theme-blue .primary-button,
 .theme-blue .confirm-score {
-  background:linear-gradient(110deg,#159cff,#0755cf);
+  background:linear-gradient(110deg,#0078ff,#005bbd);
   color:#fff;
 }
 .theme-blue .number-pad button {
-  background:linear-gradient(145deg,#0965d9,#063b9b);
+  background:linear-gradient(145deg,#005bbd,#003f99);
   color:#fff;
 }
-.theme-blue .number-pad button:active { background:#168fff; }
+.theme-blue .number-pad button:active { background:#0078ff; }
 .theme-blue .entry-mode-switch button.active,
 .theme-blue .active-turn {
-  background:#092e61;
-  color:#53baff;
+  background:#00264d;
+  color:#0078ff;
 }
 .theme-blue .match-notice {
-  border-color:#126fbd;
-  background:#10253b;
+  border-color:#005bbd;
+  background:#061d36;
   color:#d9efff;
 }
 .theme-blue .hero-cta {
-  border-color:#126fbd;
+  border-color:#005bbd;
   background:linear-gradient(110deg,#10243a,#171a20);
 }
 .theme-blue .metric,
@@ -1481,7 +1481,7 @@ footer span { color:var(--gold); padding:0 5px; }
 }
 .theme-blue .landscape-match-layout .reference-score-grid .live-player.is-throwing,
 .theme-blue .landscape-match-layout .reference-score-grid .live-player.is-active {
-  border:2px solid #20adff !important;
+  border:2px solid #0078ff !important;
   box-shadow:0 0 16px rgba(21,156,255,.38) !important;
 }
 .theme-blue .landscape-match-layout .reference-score-grid .live-player > strong {
@@ -1490,14 +1490,14 @@ footer span { color:var(--gold); padding:0 5px; }
 .theme-blue .landscape-match-layout .reference-score-grid .live-player-heading > small,
 .theme-blue .landscape-match-layout .reference-average b,
 .theme-blue .landscape-match-layout .checkout-panel small {
-  color:#53baff !important;
+  color:#0078ff !important;
 }
 .theme-blue .landscape-match-layout .reference-average {
   border-color:rgba(255,255,255,.35) !important;
 }
 .theme-blue .landscape-match-layout .checkout-panel {
-  background:linear-gradient(110deg,#0c3479,#0755b8) !important;
-  border:1px solid #159cff !important;
+  background:linear-gradient(110deg,#004a99,#005bbd) !important;
+  border:1px solid #0078ff !important;
   color:#fff !important;
 }
 .theme-blue .landscape-match-layout .score-entry-panel {
@@ -1505,18 +1505,18 @@ footer span { color:var(--gold); padding:0 5px; }
   border-color:#354253 !important;
 }
 .theme-blue .landscape-match-layout .number-pad button {
-  background:linear-gradient(145deg,#0965d9,#063b9b) !important;
+  background:linear-gradient(145deg,#005bbd,#003f99) !important;
   color:#fff !important;
-  border:1px solid #167ce8 !important;
+  border:1px solid #0078ff !important;
 }
 .theme-blue .landscape-match-layout .primary-button,
 .theme-blue .landscape-match-layout .confirm-score {
-  background:linear-gradient(110deg,#159cff,#0755cf) !important;
+  background:linear-gradient(110deg,#0078ff,#005bbd) !important;
   color:#fff !important;
 }
 .theme-blue .landscape-match-layout .entry-mode-switch button.active {
-  background:#092e61 !important;
-  color:#53baff !important;
+  background:#00264d !important;
+  color:#0078ff !important;
 }
 .theme-blue .landscape-match-layout .score-undo-icon,
 .theme-blue .landscape-match-layout .secondary-button {
