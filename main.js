@@ -111,7 +111,7 @@ function dashboard() {
     <p class="muted">Build consistency, challenge your rival and track every improvement.</p>
     <button class="hero-cta" data-action="play"><span class="hero-icon">◎</span><span><b>PLAY AGAINST BOT</b><small>Choose your opponent and start a match</small></span><span class="arrow">↗</span></button>
   </section>
-  <section class="metric-grid">${metric("—","3-DART AVERAGE")}${metric("—","CHECKOUT RATE")}${metric("0","MATCH WINS")}${metric("0","180s HIT")}</section>
+  <section class="metric-grid dashboard-metric-grid">${metric("—","AVG")}${metric("—","FIRST 9 AVG.")}</section>
   <section class="section-block"><div class="section-heading"><h2>Your darts centre</h2><span class="muted">OVERVIEW</span></div>
   <div class="feature-grid">${feature("✣","Training Centre","Practice and improve","training")}${feature("▥","Statistics","See your performance","stats")}${feature("◷","Match History","Review previous games","history")}${feature("✧","My AI Opponent","Your evolving rival","ai")}</div></section>`;
 }
