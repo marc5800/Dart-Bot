@@ -355,6 +355,7 @@ function historyPage() {
       <div class="history-list">${shown.map(m => {
         const won = Number(m.player_legs) > Number(m.bot_legs);
         const opponent = m.opponent_type === "standard" ? `Standard Bot${m.bot_level ? ` · Level ${m.bot_level}` : ""}` : "My AI Opponent";
+        const snap=setupSnapshot(m.dart_setup_snapshot ?? m.dartSetupSnapshot);
         return `<button class="history-match-row" data-match-id="${m.id}"><span class="history-result ${won?"win":"loss"}">${won?"W":"L"}</span><span class="history-match-main"><b>${opponent}</b><small>${matchDate(m.played_at)} · ${m.game} · Best of ${m.best_of}${snap?.name ? ` · ${libEsc(snap.name)}` : ""}</small></span><strong>${m.player_legs}–${m.bot_legs}</strong><span class="history-chevron">›</span></button>`;
       }).join("")}</div>
       ${shown.length < filtered.length ? `<button class="secondary-button full-width" data-action="load-more-history">Load more matches</button>` : ""}
