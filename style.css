@@ -1538,3 +1538,125 @@ footer span { color:var(--gold); padding:0 5px; }
 .layout-side-by-side .reference-entry-panel {
   align-self:start !important;
 }
+
+
+/* Side-by-side landscape redesign: compact stacked player column + wide entry panel.
+   Original layout is unaffected; existing player card borders/radii are preserved. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-side-by-side {
+    box-sizing:border-box !important;
+    width:100% !important;
+    min-height:calc(100dvh - 18px) !important;
+    height:calc(100dvh - 18px) !important;
+    padding:6px 12px !important;
+    margin:0 !important;
+    display:grid !important;
+    grid-template-columns:minmax(0,30fr) minmax(0,70fr) !important;
+    grid-template-rows:42px minmax(0,1fr) 48px !important;
+    grid-template-areas:
+      "head head"
+      "scores entry"
+      "checkout checkout" !important;
+    gap:8px 10px !important;
+    align-content:stretch !important;
+    overflow:hidden !important;
+  }
+  .landscape-match-layout.layout-side-by-side > .match-header-strip {
+    grid-area:head !important;
+    width:100% !important;
+    min-height:42px !important;
+    height:42px !important;
+    margin:0 !important;
+  }
+  .landscape-match-layout.layout-side-by-side > .reference-score-grid {
+    grid-area:scores !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    margin:0 !important;
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  .landscape-match-layout.layout-side-by-side > .reference-score-grid > .live-player {
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    box-sizing:border-box !important;
+    /* Keep the established card outline, radius and border thickness. */
+  }
+  .landscape-match-layout.layout-side-by-side > .reference-entry-panel {
+    grid-area:entry !important;
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    max-height:100% !important;
+    box-sizing:border-box !important;
+    margin:0 !important;
+    overflow:hidden !important;
+    display:flex !important;
+    flex-direction:column !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .dart-board-entry {
+    min-height:0 !important;
+    flex:1 1 auto !important;
+    display:flex !important;
+    flex-direction:column !important;
+    gap:6px !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .dart-target-grid {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .dart-target-column {
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    grid-template-rows:auto repeat(5,minmax(0,1fr)) !important;
+    gap:4px !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .dart-target-column > b {
+    grid-column:1/-1 !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .dart-target-column button {
+    min-height:0 !important;
+    height:100% !important;
+    padding:2px !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .bull-row {
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .bull-row button {
+    min-width:0 !important;
+    min-height:46px !important;
+    padding:5px 3px !important;
+  }
+  .landscape-match-layout.layout-side-by-side .reference-entry-panel .score-entry-actions {
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:1fr 1.5fr !important;
+    gap:8px !important;
+    margin-top:2px !important;
+  }
+  .landscape-match-layout.layout-side-by-side > .checkout-panel {
+    grid-area:checkout !important;
+    width:100% !important;
+    height:48px !important;
+    min-height:48px !important;
+    max-height:48px !important;
+    box-sizing:border-box !important;
+    margin:0 !important;
+  }
+  .landscape-match-layout.layout-side-by-side > .turn-status,
+  .landscape-match-layout.layout-side-by-side > .info-panel,
+  .landscape-match-layout.layout-side-by-side > .match-notice,
+  .landscape-match-layout.layout-side-by-side > .landscape-end-match {
+    display:none !important;
+  }
+}
