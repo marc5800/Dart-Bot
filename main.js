@@ -11,6 +11,7 @@ const state = {
   apiError: "",
   saveStatus: "",
   historyMatches: [], historyLoading: false, historyError: "", historyMonth: "all", historyVisible: 5, selectedHistoryMatch: null, reviewLoading: false,
+  aiProfile: null, aiLoading: false, aiError: "",
   page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), botTimer: null,
   libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: localStorage.getItem("dartsbot_default_setup_id") || "", defaultSetupId: localStorage.getItem("dartsbot_default_setup_id") || "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
@@ -99,6 +100,7 @@ function setPage(page) {
   if(state.page==="match" && page!=="match" && state.botTimer){clearTimeout(state.botTimer);state.botTimer=null;}
   state.page = page; render();
   if (page === "history") loadMatchHistory();
+  if (page === "ai") loadAiProfile();
   if (page === "library" || page === "play") loadLibrary();
   if (page === "match" && state.match?.currentLeg?.activeTurn === "bot" && !state.botTimer) botTurn();
 }
@@ -391,8 +393,54 @@ function matchReviewPage() {
 function simplePage(title,subtitle,icon,body) {
   return `<section class="page-intro"><p class="eyebrow">DARTS BOT</p><h1>${title}</h1><p class="muted">${subtitle}</p></section><section class="info-panel"><span class="large-symbol">${icon}</span><h2>${body}</h2><p class="muted">This section will connect to your shared match and training records as development continues.</p></section>`;
 }
+function aiLevelForAverage(avg) {
+  const bands=Object.entries(BOT_LEVELS).map(([level,p])=>({level:Number(level),mid:(p.averageMin+p.averageMax)/2}));
+  if(avg<=bands[0].mid)return {low:1,high:1,blend:0};
+  if(avg>=bands.at(-1).mid)return {low:7,high:7,blend:0};
+  for(let i=0;i<bands.length-1;i++)if(avg<=bands[i+1].mid){
+    const blend=(avg-bands[i].mid)/(bands[i+1].mid-bands[i].mid);
+    return {low:bands[i].level,high:bands[i+1].level,blend:Math.max(0,Math.min(1,blend))};
+  }
+  return {low:7,high:7,blend:0};
+}
+function aiTargetLevel() {
+  const profile=state.aiProfile;
+  if(!profile||profile.matches<5)return 3;
+  return Math.random()<profile.level.blend?profile.level.high:profile.level.low;
+}
+async function loadAiProfile() {
+  if(state.aiLoading)return;
+  state.aiLoading=true;state.aiError="";render();
+  try {
+    const list=await apiRequest("/api/matches");
+    const candidates=(list.matches||[]).filter(m=>m.opponent_type==="standard"||m.opponent?.type==="standard").slice(0,30);
+    const details=await Promise.all(candidates.map(async m=>{
+      try {const d=await apiRequest("/api/matches/"+encodeURIComponent(m.id));return d.match||null;} catch{return null;}
+    }));
+    const usable=details.filter(m=>m&&Array.isArray(m.legs)&&m.legs.length);
+    const records=usable.map(m=>({date:m.playedAt||m.played_at,stats:matchSideStats(m.legs,"player")})).filter(x=>x.stats&&x.stats.darts>0);
+    records.sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const avgOf=items=>{const darts=items.reduce((n,x)=>n+x.stats.darts,0),points=items.reduce((n,x)=>n+x.stats.points,0);return darts?points/darts*3:0;};
+    const recent5=records.slice(0,5),recent10=records.slice(0,10);
+    const overall=records;
+    const a5=avgOf(recent5),a10=avgOf(recent10),all=avgOf(overall);
+    const weighted=recent5.length>=5?(a5*.5+a10*.3+all*.2):all;
+    const target=Math.max(58,Math.min(106,weighted+1.5));
+    state.aiProfile={matches:records.length,average:weighted,target,first9:recent5.length?recent5.reduce((n,x)=>n+x.stats.first9,0)/recent5.length:0,checkoutRate:recent5.length?recent5.reduce((n,x)=>n+(x.stats.checkoutRate||0),0)/recent5.length:0,level:aiLevelForAverage(target),updatedAt:new Date().toISOString()};
+  } catch(error){state.aiError=error.message;}
+  finally{state.aiLoading=false;render();}
+}
 function aiPage() {
-  return `<section class="page-intro"><p class="eyebrow">YOUR PERSONAL RIVAL</p><h1>My AI <span>Opponent</span></h1><p class="muted">An opponent that develops as your game develops.</p></section><section class="info-panel"><h2>Adaptive performance model</h2><div class="weight-row"><span>Last 5 matches</span><b>50%</b></div><div class="weight-row"><span>Last 10 matches</span><b>30%</b></div><div class="weight-row"><span>Overall performance</span><b>20%</b></div><div class="weight-row"><span>Competitive tolerance</span><b>±5%</b></div><div class="weight-row"><span>Minimum matches to begin</span><b>5</b></div><p class="muted">The personalised opponent interface is present; learning and persistent history will be integrated in a later stage.</p></section>`;
+ const p=state.aiProfile,ready=Boolean(p&&p.matches>=5);
+ const level=ready? (p.level.low===p.level.high?`LEVEL ${p.level.low}`:`LEVEL ${p.level.low}–${p.level.high}`):"LEVEL 3 STARTER";
+ return `<section class="page-intro"><p class="eyebrow">YOUR PERSONAL RIVAL</p><h1>My AI <span>Opponent</span></h1><p class="muted">A rival calibrated from your completed Standard Bot matches.</p></section>
+ <section class="info-panel"><div class="section-heading"><h2>Learning status</h2><span class="muted">${state.aiLoading?"ANALYSING":ready?"ADAPTIVE":"BUILDING PROFILE"}</span></div>
+ ${state.aiError?`<p class="match-notice">Could not analyse match history: ${libEsc(state.aiError)}</p>`:""}
+ <div class="weight-row"><span>Qualifying matches</span><b>${p?.matches||0} / 5 minimum</b></div><div class="weight-row"><span>Your weighted 3-dart average</span><b>${ready?p.average.toFixed(2):"Waiting for 5 matches"}</b></div><div class="weight-row"><span>AI target average</span><b>${ready?p.target.toFixed(2):"Level 3 starter"}</b></div><div class="weight-row"><span>Adaptive opponent range</span><b>${level}</b></div>
+ <div class="weight-row"><span>Recent first-nine average</span><b>${ready?p.first9.toFixed(2):"—"}</b></div><div class="weight-row"><span>Recent checkout rate</span><b>${ready?p.checkoutRate.toFixed(1)+"%":"—"}</b></div>
+ <p class="tiny muted">${ready?"My AI now chooses between adjacent Standard Bot profiles around your target. It refreshes its learning profile from saved Standard Bot matches when you open this page.":"Play at least five completed Standard Bot matches to unlock personalised calibration. Until then My AI uses the Level 3 starter profile."}</p>
+ <button class="secondary-button full-width" data-action="refresh-ai" ${state.aiLoading?"disabled":""}>Refresh learning data</button></section>
+ <section class="info-panel"><h2>How it learns</h2><div class="weight-row"><span>Last 5 matches</span><b>50%</b></div><div class="weight-row"><span>Last 10 matches</span><b>30%</b></div><div class="weight-row"><span>Overall performance</span><b>20%</b></div><p class="tiny muted">Only completed Standard Bot matches are used. My AI matches are excluded so it doesn't train on its own results.</p></section>`;
 }
 
 
@@ -431,7 +479,7 @@ function startMatch() {
     id: `match_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
     playedAt: new Date().toISOString(),
     game:state.game,bestOf:state.legs,legsToWin:Math.ceil(state.legs/2),
-    opponent:{type:state.opponent,level:state.level},
+    opponent:{type:state.opponent,level:state.opponent==="personal"?aiTargetLevel() : state.level},
     dartSetupSnapshot: setup ? JSON.parse(JSON.stringify({id:setup.id,name:setup.name,...(setup.setup_data||{})})) : null,
     playerLegs:0,botLegs:0,completedLegs:[],currentLeg:null,status:"in_progress"
   };
@@ -497,7 +545,7 @@ function botTurn() {
   state.botTimer=null;
   if(state.page!=="match"||!state.match||state.match.id!==matchId||state.match.status!=="in_progress"||!state.match.currentLeg||state.match.completedLegs.length!==legNumber||state.match.currentLeg.activeTurn!=="bot")return;
   const m=state.match,l=m.currentLeg;
-  const result=generateBotVisit({level:m.opponent.level||3,remaining:l.botRemaining,game:m.game});
+  const result=generateBotVisit({level:m.opponent.type==="personal"?aiTargetLevel():(m.opponent.level||3),remaining:l.botRemaining,game:m.game});
   const darts=result.darts;
   const before=l.botRemaining;
   const checkout=Boolean(result.checkout);
@@ -602,6 +650,7 @@ function render() {
     if(a==="start-match")startMatch();
     else if(a==="retry-save")saveCompletedMatch();
     else if(a==="refresh-history")loadMatchHistory();
+    else if(a==="refresh-ai")loadAiProfile();
     else if(a==="load-more-history"){state.historyVisible+=5;render();}
     else if(a==="back-history")setPage("history");
     else if(a==="submit-visit")submitPlayerVisit();
