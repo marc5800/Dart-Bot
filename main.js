@@ -5,6 +5,10 @@ import {
 
 const app = document.querySelector("#app");
 const API_BASE = "https://darts-bot-api.marcb1986.workers.dev";
+if (localStorage.getItem("dartsbot_layout_default_migrated") !== "true") {
+  localStorage.setItem("dartsbot_display_layout", "side-by-side");
+  localStorage.setItem("dartsbot_layout_default_migrated", "true");
+}
 const state = {
   apiToken: sessionStorage.getItem("dartsbot_api_token") || "",
   apiReady: false,
@@ -12,7 +16,7 @@ const state = {
   saveStatus: "",
   historyMatches: [], historyLoading: false, historyError: "", historyMonth: "all", historyVisible: 5, selectedHistoryMatch: null, reviewLoading: false,
   aiProfile: null, aiLoading: false, aiError: "",
-  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") || "classic", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
+  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") || "side-by-side", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
   libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: localStorage.getItem("dartsbot_default_setup_id") || "", defaultSetupId: localStorage.getItem("dartsbot_default_setup_id") || "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
 };
@@ -138,7 +142,7 @@ function playSetup() {
     <div class="segmented"><button class="${state.game===501?"active":""}" data-game="501">501</button><button class="${state.game===301?"active":""}" data-game="301">301</button></div>
     <h3>Match format</h3><div class="format-grid">${[5,7,9,11].map(n=>`<button class="format-card ${state.legs===n?"selected":""}" data-legs="${n}">Best of ${n}</button>`).join("")}</div>
     <div class="rules-row"><span>Checkout rules</span><b>Double out</b></div>
-    <div class="rules-row"><label for="display-layout">Game display</label><select id="display-layout" class="history-filter"><option value="classic" ${state.displayLayout==="classic"?"selected":""}>Classic layout</option><option value="side-by-side" ${state.displayLayout==="side-by-side"?"selected":""}>Side-by-Side layout</option></select></div>
+    <div class="rules-row"><label for="display-layout">Game display</label><select id="display-layout" class="history-filter"><option value="side-by-side" ${state.displayLayout==="side-by-side"?"selected":""}>Default layout · compact scores / wide entry</option><option value="classic" ${state.displayLayout==="classic"?"selected":""}>Original layout</option></select></div>
     <div class="rules-row"><label for="colour-theme">Colour scheme</label><select id="colour-theme" class="history-filter"><option value="gold" ${state.colourTheme==="gold"?"selected":""}>Classic gold</option><option value="blue" ${state.colourTheme==="blue"?"selected":""}>Charcoal &amp; blue</option></select></div>
     <div class="rules-row"><label for="bot-delay">Bot visit delay</label><select id="bot-delay" class="history-filter">${[3,6,9,12].map(n=>`<option value="${n}" ${state.botDelay===n?"selected":""}>${n} seconds</option>`).join("")}</select></div>
     <button class="primary-button full-width" data-action="start-match">Start match <span>→</span></button>
