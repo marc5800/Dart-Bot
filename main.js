@@ -251,7 +251,7 @@ function currentMatchMarkup() {
   <section class="score-entry-panel reference-entry-panel"><div class="section-heading"><h2>SCORE ENTRY</h2><button class="score-undo-icon" type="button" data-action="undo" aria-label="Undo last visit" title="Undo last visit">↶</button></div>
     ${modeToggle}
     ${state.entryMode==="total"?totalEntry:dartEntry}
-    <p class="tiny muted">Enter individual darts to see the checkout route update after every dart. Total-score entry is available for ordinary visits.</p>
+    <p class="tiny muted">At 170 or below, scoring switches automatically to individual darts. Use MISS D whenever a dart misses the double; use MISS for other misses. This keeps your checkout statistics accurate.</p>
   </section>
   ${state.notice?`<div class="match-notice">${state.notice}</div>`:""}
   <section class="info-panel"><div class="section-heading"><h2>Recent visits</h2></div>
