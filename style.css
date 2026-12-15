@@ -1955,3 +1955,15 @@ footer span { color:var(--gold); padding:0 5px; }
 .theme-blue .layout-small-scoreboard > .checkout-panel {
   color:#fff !important;
 }
+
+
+/* The compact horizontal table belongs only to the Small Scoreboard layout.
+   Keep it hidden in the Original and Side-by-Side layouts. */
+.small-scoreboard-table {
+  display:none !important;
+}
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-small-scoreboard > .small-scoreboard-table {
+    display:grid !important;
+  }
+}
