@@ -1763,3 +1763,195 @@ footer span { color:var(--gold); padding:0 5px; }
   outline:2px solid #0078ff !important;
   outline-offset:2px !important;
 }
+
+
+/* Small Scoreboard: horizontal two-player table with full-width input below. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-small-scoreboard {
+    box-sizing:border-box !important;
+    width:100% !important;
+    height:calc(100dvh - 8px) !important;
+    min-height:0 !important;
+    max-height:calc(100dvh - 8px) !important;
+    padding:5px 12px !important;
+    margin:0 !important;
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:34px auto 42px minmax(0,1fr) !important;
+    grid-template-areas:"head" "table" "checkout" "entry" !important;
+    gap:7px !important;
+    align-content:stretch !important;
+    overflow:hidden !important;
+  }
+  .layout-small-scoreboard > .match-header-strip {
+    grid-area:head !important;
+    min-height:34px !important;
+    height:34px !important;
+    padding:3px 12px !important;
+    margin:0 !important;
+    font-size:clamp(13px,1.4vw,19px) !important;
+  }
+  .layout-small-scoreboard > .reference-score-grid { display:none !important; }
+  .layout-small-scoreboard > .small-scoreboard-table {
+    grid-area:table !important;
+    width:100% !important;
+    min-width:0 !important;
+    display:grid !important;
+    grid-template-rows:28px repeat(2,minmax(48px,auto)) !important;
+    border:2px solid var(--score-accent,#d5ad4e) !important;
+    border-radius:12px !important;
+    overflow:hidden !important;
+  }
+  .layout-small-scoreboard .small-scoreboard-row {
+    display:grid !important;
+    grid-template-columns:minmax(100px,1.15fr) minmax(78px,.85fr) minmax(54px,.55fr) repeat(4,minmax(88px,1fr)) minmax(54px,.55fr) !important;
+    align-items:center !important;
+    text-align:center !important;
+    min-width:0 !important;
+    border-top:1px solid rgba(160,180,205,.28) !important;
+  }
+  .layout-small-scoreboard .small-scoreboard-head {
+    border-top:0 !important;
+    font-size:clamp(9px,.92vw,13px) !important;
+    font-weight:800 !important;
+    letter-spacing:.035em !important;
+    background:rgba(120,130,145,.12) !important;
+  }
+  .layout-small-scoreboard .small-scoreboard-row > * {
+    min-width:0 !important;
+    padding:5px 3px !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+    text-overflow:clip !important;
+    font-size:clamp(12px,1.45vw,20px) !important;
+    font-weight:700 !important;
+    line-height:1.1 !important;
+  }
+  .layout-small-scoreboard .small-scoreboard-row .small-player-name {
+    text-align:left !important;
+    padding-left:12px !important;
+    font-size:clamp(13px,1.55vw,21px) !important;
+    font-weight:800 !important;
+  }
+  .layout-small-scoreboard .small-scoreboard-row .small-remaining-score {
+    font-size:clamp(22px,2.25vw,32px) !important;
+    font-weight:900 !important;
+  }
+  .layout-small-scoreboard .small-scoreboard-row.is-active {
+    background:rgba(0,120,255,.16) !important;
+  }
+  .layout-small-scoreboard > .checkout-panel {
+    grid-area:checkout !important;
+    height:42px !important;
+    min-height:42px !important;
+    max-height:42px !important;
+    margin:0 !important;
+    box-sizing:border-box !important;
+    padding:4px 12px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel {
+    grid-area:entry !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    max-height:100% !important;
+    margin:0 !important;
+    box-sizing:border-box !important;
+    overflow:hidden !important;
+    display:flex !important;
+    flex-direction:column !important;
+    padding:8px 12px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .section-heading {
+    flex:0 0 auto !important;
+    margin:0 0 3px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .entry-mode-switch {
+    flex:0 0 auto !important;
+    margin:2px auto 5px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .total-entry,
+  .layout-small-scoreboard > .reference-entry-panel .dart-board-entry {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    gap:5px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .number-pad {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(4,minmax(0,1fr)) !important;
+    gap:6px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .number-pad button {
+    min-height:0 !important;
+    height:100% !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .dart-target-grid {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:7px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .dart-target-column {
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    grid-template-rows:auto repeat(5,minmax(0,1fr)) !important;
+    gap:4px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .dart-target-column > b {
+    grid-column:1/-1 !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .dart-target-column button {
+    min-height:0 !important;
+    height:100% !important;
+    padding:2px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .bull-row {
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:7px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .bull-row button {
+    min-height:38px !important;
+    padding:3px !important;
+  }
+  .layout-small-scoreboard > .reference-entry-panel .score-entry-actions {
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:1fr 1.5fr !important;
+    gap:7px !important;
+  }
+  .layout-small-scoreboard > .turn-status,
+  .layout-small-scoreboard > .info-panel,
+  .layout-small-scoreboard > .match-notice,
+  .layout-small-scoreboard > .landscape-end-match {
+    display:none !important;
+  }
+}
+/* Preserve the same table structure and contrast in both themes. */
+.theme-blue .layout-small-scoreboard .small-scoreboard-table {
+  --score-accent:#0078ff;
+  background:#101b2a !important;
+  border-color:#0078ff !important;
+}
+.theme-blue .layout-small-scoreboard .small-scoreboard-head {
+  background:#12345b !important;
+  color:#fff !important;
+}
+.theme-blue .layout-small-scoreboard .small-scoreboard-row {
+  color:#fff !important;
+}
+.theme-blue .layout-small-scoreboard .small-scoreboard-row.is-active {
+  background:#123f83 !important;
+}
+.theme-blue .layout-small-scoreboard .small-scoreboard-row > * {
+  color:#fff !important;
+  -webkit-text-fill-color:#fff !important;
+}
+.theme-blue .layout-small-scoreboard > .match-header-strip,
+.theme-blue .layout-small-scoreboard > .checkout-panel {
+  color:#fff !important;
+}
