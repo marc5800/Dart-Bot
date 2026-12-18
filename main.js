@@ -475,65 +475,94 @@ function startJdc() {
     startedAt: new Date().toISOString(),
     plan: jdcPlan(),
     darts: [],
-    cursor: 0
+    cursor: 0,
+    selections: [],
+    visits: []
   };
   state.jdcError = "";
   state.jdcSaving = false;
   render();
 }
 
-function jdcScoreDart(choice) {
+function jdcVisitSize(target) {
+  return target.targetType === "shanghai" ? 3 : 1;
+}
+
+function jdcSelectDart(position, choice) {
   const j = state.jdc;
   if (!j || j.cursor >= j.plan.length || state.jdcSaving) return;
   const target = j.plan[j.cursor];
-  let score = 0, segment = "MISS", multiplier = 0, outcome = "miss";
-  if (target.targetType === "shanghai") {
-    if (choice === "S" || choice === "D" || choice === "T") {
-      multiplier = choice === "T" ? 3 : choice === "D" ? 2 : 1;
-      score = target.targetNumber * multiplier;
-      segment = `${choice}${target.targetNumber}`;
-      outcome = "hit";
-    }
-  } else if (target.targetType === "double") {
-    if (choice === "HIT") {
+  const size = jdcVisitSize(target);
+  if (position < 0 || position >= size) return;
+  j.selections[position] = choice;
+  render();
+}
+
+function jdcConfirmVisit() {
+  const j = state.jdc;
+  if (!j || j.cursor >= j.plan.length || state.jdcSaving) return;
+  const target = j.plan[j.cursor];
+  const size = jdcVisitSize(target);
+  if (j.selections.length !== size || j.selections.some(x => !x)) return;
+
+  const visitNumber = j.visits.length + 1;
+  const added = [];
+  for (let i = 0; i < size; i++) {
+    const choice = j.selections[i];
+    let score = 0, segment = "MISS", multiplier = 0, outcome = "miss";
+
+    if (target.targetType === "shanghai") {
+      if (["S", "D", "T"].includes(choice)) {
+        multiplier = choice === "T" ? 3 : choice === "D" ? 2 : 1;
+        score = target.targetNumber * multiplier;
+        segment = `${choice}${target.targetNumber}`;
+        outcome = "hit";
+      }
+    } else if (target.targetType === "double" && choice === "HIT") {
       score = 50;
       multiplier = 2;
       segment = `D${target.targetNumber}`;
       outcome = "hit";
-    }
-  } else if (target.targetType === "bull") {
-    if (choice === "HIT") {
+    } else if (target.targetType === "bull" && choice === "HIT") {
       score = 100;
       multiplier = 2;
       segment = "BULL";
       outcome = "hit";
     }
+
+    added.push({
+      dartNumber: j.cursor + i + 1,
+      visitNumber,
+      targetNumber: target.targetNumber,
+      targetType: target.targetType,
+      targetSegment: target.targetType === "shanghai" ? target.targetNumber : segment,
+      dartPosition: i + 1,
+      segment,
+      multiplier,
+      score,
+      outcome,
+      sectionName: target.section,
+      recordedAt: new Date().toISOString()
+    });
   }
-  j.darts.push({
-    dartNumber: j.cursor + 1,
-    visitNumber: target.targetType === "shanghai"
-      ? Math.floor(j.cursor / 3) + 1 : null,
-    targetNumber: target.targetNumber,
-    targetType: target.targetType,
-    targetSegment: target.targetType === "shanghai" ? target.targetNumber : segment,
-    dartPosition: target.dartPosition,
-    segment,
-    multiplier,
-    score,
-    outcome,
-    sectionName: target.section,
-    recordedAt: new Date().toISOString()
-  });
-  j.cursor++;
+
+  j.darts.push(...added);
+  j.visits.push({ count: size, sectionName: target.section, targetNumber: target.targetNumber });
+  j.cursor += size;
+  j.selections = [];
   render();
 }
 
-function jdcUndoDart() {
-  if (!state.jdc || !state.jdc.cursor || state.jdcSaving) return;
-  state.jdc.darts.pop();
-  state.jdc.cursor--;
+function jdcUndoVisit() {
+  const j = state.jdc;
+  if (!j || !j.visits.length || state.jdcSaving) return;
+  const previous = j.visits.pop();
+  j.darts.splice(-previous.count, previous.count);
+  j.cursor -= previous.count;
+  j.selections = [];
   render();
 }
+
 
 function jdcSummary() {
   const j = state.jdc;
@@ -704,71 +733,93 @@ function jdcLandingPage() {
 function jdcGamePage() {
   const j = state.jdc;
   if (!j) return jdcLandingPage();
+
   if (j.saved) {
     const result = jdcSummary();
-    return `<section class="page-intro"><p class="eyebrow">JDC CHALLENGE · RESULT</p><h1>Assessment <span>complete</span></h1><p class="muted">Your official 57-dart result has been saved.</p></section>
-      <section class="jdc-result-card"><small>YOUR FINAL SCORE</small><strong class="jdc-final-score">${result.total}</strong>${jdcGradeBadge(result.grade.name)}<p>${result.grade.name} grade · 57 darts thrown</p></section>
-      <section class="jdc-section-results"><div><span>Shanghai 10–15</span><b>${result.score1}</b></div><div><span>Doubles + Bull</span><b>${result.score2}</b></div><div><span>Shanghai 15–20</span><b>${result.score3}</b></div><div><span>Shanghai bonuses</span><b>${(result.shanghaiBonus1 + result.shanghaiBonus2)}</b></div></section>
+    return `<section class="jdc-compact-head"><div><p class="eyebrow">OFFICIAL JDC · RESULT</p><h1>Assessment complete</h1></div><div class="jdc-mini-stat"><small>FINAL SCORE</small><strong>${result.total}</strong></div></section>
+      <section class="jdc-result-card"><strong class="jdc-final-score">${result.total}</strong>${jdcGradeBadge(result.grade.name)}<p>${result.grade.name} grade · 57 darts thrown</p></section>
+      <section class="jdc-section-results"><div><span>Shanghai 10–15</span><b>${result.score1}</b></div><div><span>Doubles + Bull</span><b>${result.score2}</b></div><div><span>Shanghai 15–20</span><b>${result.score3}</b></div><div><span>Shanghai bonuses</span><b>${result.shanghaiBonus1 + result.shanghaiBonus2}</b></div></section>
       <button class="primary-button full-width" data-action="start-jdc">NEW JDC ATTEMPT</button><button class="secondary-button full-width" data-action="training">BACK TO TRAINING</button>`;
   }
-  // The final dart advances the cursor to 57. At that point there is
-  // no next target, so show the completed assessment screen instead of
-  // trying to render an undefined target.
+
   if (j.cursor >= j.plan.length) {
     const result = jdcSummary();
-    return `<section class="page-intro"><p class="eyebrow">JDC CHALLENGE · ROUTINE COMPLETE</p><h1>All 57 darts <span>recorded</span></h1><p class="muted">Check your result below, then save your official assessment.</p></section>
-      <section class="jdc-result-card"><small>YOUR PROVISIONAL SCORE</small><strong class="jdc-final-score">${result.total}</strong>${jdcGradeBadge(result.grade.name)}<p>${result.grade.name} grade · 57 darts thrown</p></section>
+    return `<section class="jdc-compact-head"><div><p class="eyebrow">OFFICIAL JDC · COMPLETE</p><h1>57 darts recorded</h1></div><div class="jdc-mini-stat"><small>PROVISIONAL</small><strong>${result.total}</strong></div></section>
+      <section class="jdc-result-card"><strong class="jdc-final-score">${result.total}</strong>${jdcGradeBadge(result.grade.name)}<p>${result.grade.name} grade · Review your result before saving.</p></section>
       <section class="jdc-section-results"><div><span>Shanghai 10–15</span><b>${result.score1}</b></div><div><span>Doubles + Bull</span><b>${result.score2}</b></div><div><span>Shanghai 15–20</span><b>${result.score3}</b></div><div><span>Shanghai bonuses</span><b>${result.shanghaiBonus1 + result.shanghaiBonus2}</b></div></section>
       ${state.jdcError ? `<p class="match-notice">${state.jdcError}</p>` : ""}
-      <button class="primary-button full-width" data-action="jdc-finish" ${state.jdcSaving ? "disabled" : ""}>${state.jdcSaving ? "SAVING RESULT…" : "FINISH & SAVE RESULT"}</button>
-      <button class="secondary-button full-width" data-action="jdc-undo" ${state.jdcSaving ? "disabled" : ""}>← UNDO LAST DART</button>
-      <button class="text-button full-width" data-action="jdc-abandon">Exit challenge</button>`;
+      <button class="primary-button full-width" data-action="jdc-finish" ${state.jdcSaving ? "disabled" : ""}>${state.jdcSaving ? "SAVING…" : "FINISH & SAVE RESULT"}</button>
+      <button class="secondary-button full-width" data-action="jdc-undo">← UNDO LAST VISIT</button>`;
   }
+
   const target = j.plan[j.cursor];
-  const progress = Math.round(j.cursor / 57 * 100);
   const shanghai = target.targetType === "shanghai";
-  const stageDarts = j.darts.filter(d => d.sectionName === target.section).length;
+  const visitSize = shanghai ? 3 : 1;
+  const selected = j.selections || [];
+  const running = j.darts.reduce((sum,d)=>sum+d.score,0);
+  const progress = Math.round(j.cursor / 57 * 100);
   const prompt = shanghai
-    ? `Target ${target.targetNumber} · Dart ${target.dartPosition} of 3`
-    : target.targetType === "bull" ? "Target Bull" : `Target D${target.targetNumber}`;
+    ? `Target ${target.targetNumber} · Three darts`
+    : target.targetType === "bull" ? "Target Bull · One dart" : `Target D${target.targetNumber} · One dart`;
   const choices = shanghai
     ? [["S","SINGLE"],["D","DOUBLE"],["T","TREBLE"],["MISS","MISS"]]
-    : [["HIT",target.targetType === "bull" ? "BULL · 100" : "HIT · 50"],["MISS","MISS · 0"]];
-  const running = j.darts.reduce((sum,d)=>sum+d.score,0);
-  return `<section class="page-intro"><p class="eyebrow">OFFICIAL JDC · ${target.stage.toUpperCase()}</p><h1>JDC <span>Challenge</span></h1><p class="muted">${prompt}</p></section>
-    <section class="jdc-progress-panel"><div class="jdc-progress-meta"><span>DART ${j.cursor + 1} OF 57</span><b>${progress}%</b></div><div class="jdc-progress-track"><span style="width:${progress}%"></span></div><div class="jdc-live-score"><div><small>RUNNING SCORE</small><strong>${running}</strong></div><div><small>SECTION DARTS</small><strong>${stageDarts}</strong></div></div></section>
-    <section class="jdc-target-panel"><small>${target.targetType === "shanghai" ? "SHANGHAI TARGET" : target.targetType === "bull" ? "BULL TARGET" : "DOUBLES TARGET"}</small><strong>${target.targetType === "bull" ? "BULL" : target.targetType === "double" ? "D" + target.targetNumber : target.targetNumber}</strong><p>${shanghai ? "Choose the segment you hit." : "Record whether you hit the target."}</p><div class="jdc-choice-grid">${choices.map(([value,label])=>`<button class="jdc-choice" data-jdc-choice="${value}">${label}</button>`).join("")}</div></section>
-    <div class="jdc-game-actions"><button class="secondary-button" data-action="jdc-undo" ${j.cursor ? "" : "disabled"}>← UNDO LAST DART</button><button class="text-button" data-action="jdc-abandon">Exit challenge</button></div>
+    : [["HIT",target.targetType === "bull" ? "HIT · 100" : "HIT · 50"],["MISS","MISS · 0"]];
+  const sectionDarts = j.darts.filter(d => d.sectionName === target.section).length;
+  const allSelected = selected.length === visitSize && selected.every(Boolean);
+
+  const dartCards = Array.from({length:visitSize},(_,i)=>{
+    const value = selected[i];
+    const label = value ? (value === "HIT" ? "HIT" : value === "MISS" ? "MISS" : value === "S" ? "SINGLE" : value === "D" ? "DOUBLE" : "TREBLE") : "Select below";
+    const buttons = choices.map(([choice,name]) =>
+      `<button class="jdc-option ${value===choice?"selected":""}" data-jdc-position="${i}" data-jdc-choice="${choice}">${name}</button>`
+    ).join("");
+    return `<div class="jdc-dart-card"><div class="jdc-dart-title">DART ${i+1}</div><div class="jdc-dart-picked">${label}</div><div class="jdc-options">${buttons}</div></div>`;
+  }).join("");
+
+  return `<section class="jdc-compact-head"><div><p class="eyebrow">OFFICIAL JDC · ${target.stage.toUpperCase()}</p><h1>JDC Challenge</h1><p class="muted">${prompt}</p></div><div class="jdc-mini-stat"><small>SCORE</small><strong>${running}</strong></div></section>
+    <section class="jdc-compact-progress"><div class="jdc-progress-meta"><span>DART ${j.cursor+1}–${Math.min(57,j.cursor+visitSize)} OF 57</span><b>${progress}%</b></div><div class="jdc-progress-track"><span style="width:${progress}%"></span></div><div class="jdc-compact-stats"><span>SECTION: <b>${sectionDarts} darts</b></span><span>VISITS: <b>${j.visits.length}</b></span></div></section>
+    <section class="jdc-compact-target"><small>CURRENT TARGET</small><strong>${target.targetType === "bull" ? "BULL" : target.targetType === "double" ? "D" + target.targetNumber : target.targetNumber}</strong></section>
+    <section class="jdc-dart-grid">${dartCards}</section>
+    <div class="jdc-compact-actions"><button class="secondary-button" data-action="jdc-undo" ${j.visits.length ? "" : "disabled"}>UNDO VISIT</button><button class="primary-button" data-action="jdc-confirm-visit" ${allSelected ? "" : "disabled"}>CONFIRM VISIT →</button></div>
     ${state.jdcError ? `<p class="match-notice">${state.jdcError}</p>` : ""}
-    ${j.cursor === 57 ? `<button class="primary-button full-width" data-action="jdc-finish" ${state.jdcSaving ? "disabled" : ""}>${state.jdcSaving ? "SAVING RESULT…" : "FINISH & SAVE RESULT"}</button>` : ""}
-    `;
+    <button class="text-button" data-action="jdc-abandon">Exit challenge</button>`;
 }
 
 function jdcStyles() {
   return `
-  .jdc-hero,.jdc-progress-panel,.jdc-target-panel,.jdc-result-card,.jdc-history,.jdc-grade-guide{background:linear-gradient(145deg,#191b1e,#101113);border:1px solid #373a3f;border-radius:18px;padding:20px;margin:18px 0}
+  .jdc-hero,.jdc-progress-panel,.jdc-target-panel,.jdc-result-card,.jdc-history,.jdc-grade-guide{background:linear-gradient(145deg,#191b1e,#101113);border:1px solid #373a3f;border-radius:14px;padding:14px;margin:10px 0}
   .jdc-hero{border-color:#9b792d;background:linear-gradient(145deg,#252117,#141414)}
-  .jdc-hero-top,.jdc-progress-meta,.jdc-live-score,.jdc-section-results>div,.jdc-history-row,.jdc-personal-best{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .jdc-hero-top,.jdc-progress-meta,.jdc-live-score,.jdc-section-results>div,.jdc-history-row,.jdc-personal-best{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .jdc-dart-count{color:#e2bd61;font-weight:800;font-size:12px}
-  .jdc-hero h2{font-size:25px;margin:16px 0 8px}.jdc-hero p,.jdc-target-panel p{color:#aaa;line-height:1.5}
-  .jdc-stage-preview{display:grid;gap:10px;margin:20px 0}
-  .jdc-stage-preview span{display:grid;grid-template-columns:30px 1fr auto;align-items:center;background:#ffffff08;border:1px solid #ffffff12;border-radius:10px;padding:12px;font-size:12px;color:#c7a54d}
+  .jdc-hero h2{font-size:23px;margin:10px 0 6px}.jdc-hero p,.jdc-target-panel p{color:#aaa;line-height:1.4}
+  .jdc-stage-preview{display:grid;gap:7px;margin:12px 0}
+  .jdc-stage-preview span{display:grid;grid-template-columns:25px 1fr auto;align-items:center;background:#ffffff08;border:1px solid #ffffff12;border-radius:9px;padding:9px;font-size:12px;color:#c7a54d}
   .jdc-stage-preview b{color:#fff}.jdc-stage-preview small{color:#999}
-  .jdc-grade-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .jdc-grade-tile{background:#ffffff08;border-radius:10px;padding:10px 4px;text-align:center;display:grid;gap:8px;justify-items:center}
-  .jdc-grade-tile small{font-size:11px;color:#bbb}
-  .jdc-grade{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:900;letter-spacing:.5px;min-width:54px}
-  .jdc-history-row{padding:12px 0;border-bottom:1px solid #ffffff12}.jdc-history-row>div{display:grid;gap:4px}.jdc-history-row small,.jdc-history-row strong span{font-size:11px;color:#999}.jdc-history-row strong{font-size:20px}.jdc-personal-best{background:#ffffff08;border-radius:12px;padding:14px;margin:12px 0 8px}.jdc-personal-best>div{display:grid;gap:5px}.jdc-personal-best small,.jdc-result-card small,.jdc-target-panel>small{font-size:10px;letter-spacing:1px;color:#aaa}.jdc-personal-best strong{font-size:23px;color:#e2bd61}
-  .jdc-progress-track{height:9px;background:#333;border-radius:20px;overflow:hidden;margin:10px 0 18px}.jdc-progress-track span{display:block;height:100%;background:#d6ad4d;border-radius:20px}
-  .jdc-progress-meta{font-size:12px;font-weight:800;color:#d7b65f}.jdc-live-score>div{display:grid;gap:4px}.jdc-live-score small{font-size:10px;color:#999;letter-spacing:1px}.jdc-live-score strong{font-size:27px}
-  .jdc-target-panel{text-align:center;padding:26px 18px}.jdc-target-panel>strong{display:block;font-size:76px;line-height:1.2;color:#e3bd62;margin:8px}
-  .jdc-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
-  .jdc-choice{min-height:68px;border:1px solid #6d5a31;border-radius:12px;background:#242017;color:#fff;font-weight:900;font-size:16px}
-  .jdc-choice:active{background:#9b792d}.jdc-game-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0}
-  .jdc-result-card{text-align:center;border-color:#a17b2b}.jdc-final-score{display:block;font-size:64px;font-weight:900;margin:8px;color:#e4bf63}.jdc-result-card p{color:#aaa}
-  .jdc-section-results{background:#191b1e;border:1px solid #373a3f;border-radius:16px;padding:16px;margin:16px 0}.jdc-section-results>div{padding:11px 0;border-bottom:1px solid #ffffff12}.jdc-section-results>div:last-child{border:0}.jdc-section-results b{font-size:20px;color:#e2bd61}
+  .jdc-grade-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .jdc-grade-tile{background:#ffffff08;border-radius:9px;padding:8px 3px;text-align:center;display:grid;gap:6px;justify-items:center}
+  .jdc-grade-tile small{font-size:10px;color:#bbb}
+  .jdc-grade{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:900;letter-spacing:.5px;min-width:50px}
+  .jdc-history-row{padding:9px 0;border-bottom:1px solid #ffffff12}.jdc-history-row>div{display:grid;gap:3px}.jdc-history-row small,.jdc-history-row strong span{font-size:10px;color:#999}.jdc-history-row strong{font-size:18px}.jdc-personal-best{background:#ffffff08;border-radius:10px;padding:11px;margin:10px 0 6px}.jdc-personal-best>div{display:grid;gap:4px}.jdc-personal-best small,.jdc-result-card small,.jdc-compact-target small{font-size:9px;letter-spacing:1px;color:#aaa}.jdc-personal-best strong{font-size:21px;color:#e2bd61}
+  .jdc-compact-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0 10px}.jdc-compact-head h1{font-size:clamp(21px,4vw,30px);margin:2px 0}.jdc-compact-head .muted{margin:3px 0;font-size:12px}
+  .jdc-mini-stat{min-width:82px;text-align:center;background:#1b1b1b;border:1px solid #6d572d;border-radius:10px;padding:8px}.jdc-mini-stat small{display:block;font-size:9px;color:#aaa;letter-spacing:.8px}.jdc-mini-stat strong{font-size:25px;color:#e2bd61}
+  .jdc-compact-progress{background:#17191b;border:1px solid #34373b;border-radius:11px;padding:10px;margin:8px 0}
+  .jdc-progress-meta{font-size:10px;font-weight:800;color:#d7b65f}.jdc-progress-track{height:6px;background:#333;border-radius:20px;overflow:hidden;margin:7px 0}.jdc-progress-track span{display:block;height:100%;background:#d6ad4d;border-radius:20px}
+  .jdc-compact-stats{display:flex;justify-content:space-between;font-size:10px;color:#999}.jdc-compact-stats b{color:#eee}
+  .jdc-compact-target{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(100deg,#272217,#171717);border:1px solid #80652e;border-radius:11px;padding:9px 14px;margin:8px 0}.jdc-compact-target strong{font-size:28px;color:#e4bf63}
+  .jdc-dart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+  .jdc-dart-card{min-width:0;background:#191b1e;border:1px solid #393c40;border-radius:11px;padding:8px 6px;text-align:center}
+  .jdc-dart-title{font-size:11px;font-weight:900;letter-spacing:.6px;color:#e1bd64}
+  .jdc-dart-picked{font-size:11px;font-weight:800;min-height:18px;margin:5px 0;color:#fff}
+  .jdc-options{display:grid;grid-template-columns:1fr;gap:5px}
+  .jdc-option{border:1px solid #49433a;border-radius:7px;background:#242321;color:#eee;padding:8px 2px;min-height:34px;font-size:10px;font-weight:800}
+  .jdc-option.selected{background:#765b25;border-color:#e2bd61;color:#fff}
+  .jdc-compact-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin:9px 0}
+  .jdc-compact-actions button{min-height:42px;padding:8px 10px;font-size:11px}
+  .jdc-compact-actions button:disabled{opacity:.35}
+  .jdc-result-card{text-align:center;border-color:#a17b2b}.jdc-final-score{display:block;font-size:54px;font-weight:900;margin:5px;color:#e4bf63}.jdc-result-card p{color:#aaa;margin:5px}
+  .jdc-section-results{background:#191b1e;border:1px solid #373a3f;border-radius:12px;padding:12px;margin:10px 0}.jdc-section-results>div{padding:8px 0;border-bottom:1px solid #ffffff12}.jdc-section-results>div:last-child{border:0}.jdc-section-results b{font-size:18px;color:#e2bd61}
   .jdc-choice:disabled{opacity:.5}
-  @media(max-width:520px){.jdc-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jdc-stage-preview span{grid-template-columns:25px 1fr}.jdc-stage-preview small{grid-column:2}}
+  @media(max-width:520px){.jdc-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jdc-dart-grid{gap:5px}.jdc-dart-card{padding:7px 4px}.jdc-option{font-size:9px;padding:7px 1px}}
   `;
 }
 
@@ -1053,7 +1104,8 @@ function render() {
     const a=el.dataset.action;
     if(a==="start-match")startMatch();
     else if(a==="start-jdc"){startJdc();setPage("jdc");}
-    else if(a==="jdc-undo")jdcUndoDart();
+    else if(a==="jdc-undo")jdcUndoVisit();
+    else if(a==="jdc-confirm-visit")jdcConfirmVisit();
     else if(a==="jdc-finish")saveJdcSession();
     else if(a==="jdc-abandon"){if(confirm("Exit this JDC attempt? Your unfinished attempt will not be saved.")){state.jdc=null;setPage("training");}}
 
@@ -1084,7 +1136,7 @@ function render() {
   app.querySelectorAll("[data-setup-cancel]").forEach(el=>el.addEventListener("click",()=>{state.editingSetupId=null;render();}));
   app.querySelectorAll("[data-setup-del]").forEach(el=>el.addEventListener("click",async()=>{if(!confirm("Delete this saved setup? Historical match snapshots remain unchanged."))return;try{await apiRequest("/api/setups",{method:"POST",body:JSON.stringify({action:"delete",id:el.dataset.setupDel})});if(state.selectedSetupId===el.dataset.setupDel)state.selectedSetupId="";await loadLibrary();}catch(e){state.libraryError=e.message;render();}}));
   app.querySelectorAll("[data-match-id]").forEach(el => el.addEventListener("click", () => openMatchReview(el.dataset.matchId)));
-  app.querySelectorAll("[data-jdc-choice]").forEach(el=>el.addEventListener("click",()=>jdcScoreDart(el.dataset.jdcChoice)));
+  app.querySelectorAll("[data-jdc-choice]").forEach(el=>el.addEventListener("click",()=>jdcSelectDart(Number(el.dataset.jdcPosition),el.dataset.jdcChoice)));
   app.querySelectorAll("[data-dart-code]").forEach(el=>el.addEventListener("click",()=>{
     if(state.dartSelections.length<3 && !previewDartEntry().ended){state.dartSelections.push(el.dataset.dartCode);render();}
   }));
