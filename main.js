@@ -711,6 +711,19 @@ function jdcGamePage() {
       <section class="jdc-section-results"><div><span>Shanghai 10–15</span><b>${result.score1}</b></div><div><span>Doubles + Bull</span><b>${result.score2}</b></div><div><span>Shanghai 15–20</span><b>${result.score3}</b></div><div><span>Shanghai bonuses</span><b>${(result.shanghaiBonus1 + result.shanghaiBonus2)}</b></div></section>
       <button class="primary-button full-width" data-action="start-jdc">NEW JDC ATTEMPT</button><button class="secondary-button full-width" data-action="training">BACK TO TRAINING</button>`;
   }
+  // The final dart advances the cursor to 57. At that point there is
+  // no next target, so show the completed assessment screen instead of
+  // trying to render an undefined target.
+  if (j.cursor >= j.plan.length) {
+    const result = jdcSummary();
+    return `<section class="page-intro"><p class="eyebrow">JDC CHALLENGE · ROUTINE COMPLETE</p><h1>All 57 darts <span>recorded</span></h1><p class="muted">Check your result below, then save your official assessment.</p></section>
+      <section class="jdc-result-card"><small>YOUR PROVISIONAL SCORE</small><strong class="jdc-final-score">${result.total}</strong>${jdcGradeBadge(result.grade.name)}<p>${result.grade.name} grade · 57 darts thrown</p></section>
+      <section class="jdc-section-results"><div><span>Shanghai 10–15</span><b>${result.score1}</b></div><div><span>Doubles + Bull</span><b>${result.score2}</b></div><div><span>Shanghai 15–20</span><b>${result.score3}</b></div><div><span>Shanghai bonuses</span><b>${result.shanghaiBonus1 + result.shanghaiBonus2}</b></div></section>
+      ${state.jdcError ? `<p class="match-notice">${state.jdcError}</p>` : ""}
+      <button class="primary-button full-width" data-action="jdc-finish" ${state.jdcSaving ? "disabled" : ""}>${state.jdcSaving ? "SAVING RESULT…" : "FINISH & SAVE RESULT"}</button>
+      <button class="secondary-button full-width" data-action="jdc-undo" ${state.jdcSaving ? "disabled" : ""}>← UNDO LAST DART</button>
+      <button class="text-button full-width" data-action="jdc-abandon">Exit challenge</button>`;
+  }
   const target = j.plan[j.cursor];
   const progress = Math.round(j.cursor / 57 * 100);
   const shanghai = target.targetType === "shanghai";
