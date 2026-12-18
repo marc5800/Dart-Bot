@@ -19,6 +19,7 @@ const state = {
   page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") === "small-scoreboard" ? "small-scoreboard" : "side-by-side", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
   libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: localStorage.getItem("dartsbot_default_setup_id") || "", defaultSetupId: localStorage.getItem("dartsbot_default_setup_id") || "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
+  jdc: null, jdcHistory: [], jdcHistoryLoading: false, jdcSaving: false, jdcError: "",
 };
 
 const navItems = [
@@ -106,6 +107,7 @@ function setPage(page) {
   if (page === "history") loadMatchHistory();
   if (page === "ai") loadAiProfile();
   if (page === "library" || page === "play") loadLibrary();
+  if (page === "training") loadJdcHistory();
   if (page === "match" && state.match?.currentLeg?.activeTurn === "bot" && !state.botTimer) botTurn();
 }
 function metric(value,label) { return `<article class="metric"><span class="metric-symbol">✦</span><strong>${value}</strong><small>${label}</small></article>`; }
@@ -426,6 +428,337 @@ function matchReviewPage() {
   return `<style>${matchReviewStyles()}</style><button class="secondary-button review-back-top" data-action="back-history">← BACK TO MATCH HISTORY</button><section class="page-intro"><p class="eyebrow">MATCH REVIEW · ${matchDate(m.playedAt)}</p><h1>${won ? "You won" : "Bot won"} <span>the match</span></h1><p class="muted">${opponent} · ${m.game} · Best of ${m.bestOf}</p></section><section class="match-result review-result"><div><small>FINAL SCORE</small><strong>${m.playerLegs} – ${m.botLegs}</strong></div><div class="review-result-names"><span>YOU</span><span>BOT</span></div></section>${setupDetailsMarkup(m.dartSetupSnapshot ?? m.dart_setup_snapshot)}${performanceComparison(legs)}${legReviewMarkup(legs)}<button class="secondary-button full-width" data-action="back-history">Back to Match History</button>`;
 }
 
+
+const JDC_GRADES = [
+  { name: "White", min: 0, max: 149, colour: "#d9d9d9", text: "#111111" },
+  { name: "Purple", min: 150, max: 299, colour: "#b52b91", text: "#ffffff" },
+  { name: "Yellow", min: 300, max: 449, colour: "#e6c51a", text: "#111111" },
+  { name: "Green", min: 450, max: 599, colour: "#35b77a", text: "#071b12" },
+  { name: "Blue", min: 600, max: 699, colour: "#3186e8", text: "#ffffff" },
+  { name: "Red", min: 700, max: 849, colour: "#e33b32", text: "#ffffff" },
+  { name: "Black", min: 850, max: 1249, colour: "#242424", text: "#ffffff" },
+  { name: "Gold", min: 1250, max: Infinity, colour: "#e5ad22", text: "#17120a" }
+];
+
+function jdcPlan() {
+  const plan = [];
+  for (let n = 10; n <= 15; n++) {
+    for (let d = 1; d <= 3; d++) plan.push({
+      stage: "Shanghai 10–15", section: "Shanghai 10-15",
+      targetNumber: n, targetType: "shanghai", dartPosition: d
+    });
+  }
+  for (let n = 1; n <= 20; n++) plan.push({
+    stage: "Doubles 1–20 + Bull", section: "Doubles and Bull",
+    targetNumber: n, targetType: "double", dartPosition: 1
+  });
+  plan.push({
+    stage: "Doubles 1–20 + Bull", section: "Doubles and Bull",
+    targetNumber: 25, targetType: "bull", dartPosition: 1
+  });
+  for (let n = 15; n <= 20; n++) {
+    for (let d = 1; d <= 3; d++) plan.push({
+      stage: "Shanghai 15–20", section: "Shanghai 15-20",
+      targetNumber: n, targetType: "shanghai", dartPosition: d
+    });
+  }
+  return plan;
+}
+
+function jdcGrade(score) {
+  return JDC_GRADES.find(g => score >= g.min && score <= g.max) || JDC_GRADES[0];
+}
+
+function startJdc() {
+  state.jdc = {
+    id: `jdc_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
+    startedAt: new Date().toISOString(),
+    plan: jdcPlan(),
+    darts: [],
+    cursor: 0
+  };
+  state.jdcError = "";
+  state.jdcSaving = false;
+  render();
+}
+
+function jdcScoreDart(choice) {
+  const j = state.jdc;
+  if (!j || j.cursor >= j.plan.length || state.jdcSaving) return;
+  const target = j.plan[j.cursor];
+  let score = 0, segment = "MISS", multiplier = 0, outcome = "miss";
+  if (target.targetType === "shanghai") {
+    if (choice === "S" || choice === "D" || choice === "T") {
+      multiplier = choice === "T" ? 3 : choice === "D" ? 2 : 1;
+      score = target.targetNumber * multiplier;
+      segment = `${choice}${target.targetNumber}`;
+      outcome = "hit";
+    }
+  } else if (target.targetType === "double") {
+    if (choice === "HIT") {
+      score = 50;
+      multiplier = 2;
+      segment = `D${target.targetNumber}`;
+      outcome = "hit";
+    }
+  } else if (target.targetType === "bull") {
+    if (choice === "HIT") {
+      score = 100;
+      multiplier = 2;
+      segment = "BULL";
+      outcome = "hit";
+    }
+  }
+  j.darts.push({
+    dartNumber: j.cursor + 1,
+    visitNumber: target.targetType === "shanghai"
+      ? Math.floor(j.cursor / 3) + 1 : null,
+    targetNumber: target.targetNumber,
+    targetType: target.targetType,
+    targetSegment: target.targetType === "shanghai" ? target.targetNumber : segment,
+    dartPosition: target.dartPosition,
+    segment,
+    multiplier,
+    score,
+    outcome,
+    sectionName: target.section,
+    recordedAt: new Date().toISOString()
+  });
+  j.cursor++;
+  render();
+}
+
+function jdcUndoDart() {
+  if (!state.jdc || !state.jdc.cursor || state.jdcSaving) return;
+  state.jdc.darts.pop();
+  state.jdc.cursor--;
+  render();
+}
+
+function jdcSummary() {
+  const j = state.jdc;
+  const darts = j.darts;
+  let shanghaiBonus1 = 0, shanghaiBonus2 = 0;
+  const visits = new Map();
+  for (const d of darts) {
+    if (d.targetType !== "shanghai") continue;
+    const key = `${d.sectionName}:${d.targetNumber}`;
+    if (!visits.has(key)) visits.set(key, []);
+    visits.get(key).push(d.segment);
+  }
+  for (const [key, segments] of visits) {
+    if (segments.length === 3) {
+      const n = key.startsWith("Shanghai 10") ? 1 : 2;
+      if (["S", "D", "T"].every(prefix => segments.includes(prefix + Number(key.split(":")[1]))) ) {
+        if (n === 1) shanghaiBonus1 += 100;
+        else shanghaiBonus2 += 100;
+      }
+    }
+  }
+  const sectionScore = name => darts
+    .filter(d => d.sectionName === name)
+    .reduce((sum, d) => sum + d.score, 0);
+  const score1 = sectionScore("Shanghai 10-15") + shanghaiBonus1;
+  const score2 = sectionScore("Doubles and Bull");
+  const score3 = sectionScore("Shanghai 15-20") + shanghaiBonus2;
+  const total = score1 + score2 + score3;
+  const hits = darts.filter(d => d.outcome === "hit").length;
+  return {
+    score1, score2, score3, total, hits,
+    shanghaiBonus1, shanghaiBonus2,
+    grade: jdcGrade(total)
+  };
+}
+
+async function saveJdcSession() {
+  const j = state.jdc;
+  if (!j || j.cursor !== j.plan.length || state.jdcSaving) return;
+  state.jdcSaving = true;
+  state.jdcError = "";
+  render();
+  const summary = jdcSummary();
+  const completedAt = new Date().toISOString();
+  const durationSeconds = Math.max(0, Math.round(
+    (Date.parse(completedAt) - Date.parse(j.startedAt)) / 1000
+  ));
+  const payload = {
+    session: {
+      id: j.id,
+      playedAt: completedAt,
+      gameType: "jdc",
+      dartSetupSnapshot: selectedSetup()
+        ? JSON.parse(JSON.stringify({
+            id: selectedSetup().id,
+            name: selectedSetup().name,
+            ...(selectedSetup().setup_data || {})
+          }))
+        : null,
+      results: {
+        totalScore: summary.total,
+        grade: summary.grade.name,
+        sectionScores: {
+          shanghai10to15: summary.score1,
+          doublesAndBull: summary.score2,
+          shanghai15to20: summary.score3
+        },
+        shanghaiBonuses: summary.shanghaiBonus1 + summary.shanghaiBonus2
+      }
+    },
+    metadata: {
+      status: "completed",
+      difficulty: "official",
+      settings: { routine: "official_57_dart_jdc" },
+      startedAt: j.startedAt,
+      completedAt,
+      durationSeconds,
+      dartsThrown: 57,
+      hits: summary.hits,
+      accuracy: Math.round(summary.hits / 57 * 10000) / 100
+    },
+    darts: j.darts,
+    gameData: {
+      jdc: {
+        mode: "official",
+        officialScore: summary.total,
+        officialGrade: summary.grade.name,
+        customScore: null,
+        dartsThrown: 57,
+        sections: [
+          {
+            sectionName: "Shanghai 10-15",
+            sectionOrder: 1,
+            sectionScore: summary.score1,
+            shanghaiBonuses: summary.shanghaiBonus1 / 100
+          },
+          {
+            sectionName: "Doubles and Bull",
+            sectionOrder: 2,
+            sectionScore: summary.score2,
+            shanghaiBonuses: 0
+          },
+          {
+            sectionName: "Shanghai 15-20",
+            sectionOrder: 3,
+            sectionScore: summary.score3,
+            shanghaiBonuses: summary.shanghaiBonus2 / 100
+          }
+        ]
+      }
+    }
+  };
+  try {
+    await apiRequest("/api/training/sessions", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    state.jdc.saved = true;
+    state.jdc.completedAt = completedAt;
+    await loadJdcHistory();
+  } catch (error) {
+    state.jdcError = `Could not save your JDC result: ${error.message}`;
+  }
+  state.jdcSaving = false;
+  render();
+}
+
+async function loadJdcHistory() {
+  try {
+    state.jdcHistoryLoading = true;
+    const data = await apiRequest("/api/training/sessions?gameType=jdc&limit=100");
+    state.jdcHistory = data.sessions || [];
+  } catch (error) {
+    state.jdcError = error.message;
+  }
+  state.jdcHistoryLoading = false;
+  if (state.page === "training" || state.page === "jdc") render();
+}
+
+function jdcGradeBadge(grade) {
+  const g = JDC_GRADES.find(x => x.name === grade) || JDC_GRADES[0];
+  return `<span class="jdc-grade" style="background:${g.colour};color:${g.text}">${g.name.toUpperCase()}</span>`;
+}
+
+function jdcHistoryMarkup() {
+  const rows = state.jdcHistory.map(row => {
+    const result = row.results || {};
+    const grade = result.grade || "—";
+    const date = row.played_at ? new Date(row.played_at).toLocaleDateString("en-GB") : "—";
+    return `<div class="jdc-history-row"><div><b>${date}</b><small>${grade} grade</small></div><strong>${Number(result.totalScore || 0)} <span>PTS</span></strong></div>`;
+  }).join("");
+  const best = state.jdcHistory.reduce((max, row) =>
+    Math.max(max, Number(row.results?.totalScore || 0)), 0);
+  const bestGrade = best ? jdcGrade(best).name : "—";
+  return `<section class="jdc-history"><div class="section-heading"><h2>Previous attempts</h2><span class="muted">${state.jdcHistory.length} SAVED</span></div>
+    <div class="jdc-personal-best"><div><small>PERSONAL BEST</small><strong>${best || "—"}</strong></div><div><small>BEST GRADE</small><strong>${bestGrade}</strong></div></div>
+    ${state.jdcHistoryLoading ? '<p class="muted">Loading attempts…</p>' : rows || '<p class="muted">Your completed JDC attempts will appear here.</p>'}
+  </section>`;
+}
+
+function jdcLandingPage() {
+  return `<section class="page-intro"><p class="eyebrow">TRAINING CENTRE · OFFICIAL ASSESSMENT</p><h1>JDC <span>Challenge</span></h1><p class="muted">The official 57-dart routine. Record every dart, earn your grade and track your progress.</p></section>
+    <section class="jdc-hero"><div class="jdc-hero-top"><span class="eyebrow">OFFICIAL JDC ROUTINE</span><span class="jdc-dart-count">57 DARTS</span></div><h2>Test your all-round game.</h2><p>Shanghai scoring, doubles and bull. Your result is graded automatically using the JDC scale.</p><div class="jdc-stage-preview"><span>01 <b>Shanghai 10–15</b><small>18 darts</small></span><span>02 <b>Doubles 1–20 + Bull</b><small>21 darts</small></span><span>03 <b>Shanghai 15–20</b><small>18 darts</small></span></div><button class="primary-button full-width" data-action="start-jdc">START JDC CHALLENGE →</button></section>
+    <section class="jdc-grade-guide"><div class="section-heading"><h2>JDC grade scale</h2><span class="muted">OFFICIAL SCORE BANDS</span></div><div class="jdc-grade-grid">${JDC_GRADES.map(g=>`<div class="jdc-grade-tile"><span class="jdc-grade" style="background:${g.colour};color:${g.text}">${g.name.toUpperCase()}</span><small>${g.min}–${g.max === Infinity ? "UP" : g.max}</small></div>`).join("")}</div></section>
+    ${jdcHistoryMarkup()}`;
+}
+
+function jdcGamePage() {
+  const j = state.jdc;
+  if (!j) return jdcLandingPage();
+  if (j.saved) {
+    const result = jdcSummary();
+    return `<section class="page-intro"><p class="eyebrow">JDC CHALLENGE · RESULT</p><h1>Assessment <span>complete</span></h1><p class="muted">Your official 57-dart result has been saved.</p></section>
+      <section class="jdc-result-card"><small>YOUR FINAL SCORE</small><strong class="jdc-final-score">${result.total}</strong>${jdcGradeBadge(result.grade.name)}<p>${result.grade.name} grade · 57 darts thrown</p></section>
+      <section class="jdc-section-results"><div><span>Shanghai 10–15</span><b>${result.score1}</b></div><div><span>Doubles + Bull</span><b>${result.score2}</b></div><div><span>Shanghai 15–20</span><b>${result.score3}</b></div><div><span>Shanghai bonuses</span><b>${(result.shanghaiBonus1 + result.shanghaiBonus2)}</b></div></section>
+      <button class="primary-button full-width" data-action="start-jdc">NEW JDC ATTEMPT</button><button class="secondary-button full-width" data-action="training">BACK TO TRAINING</button>`;
+  }
+  const target = j.plan[j.cursor];
+  const progress = Math.round(j.cursor / 57 * 100);
+  const shanghai = target.targetType === "shanghai";
+  const stageDarts = j.darts.filter(d => d.sectionName === target.section).length;
+  const prompt = shanghai
+    ? `Target ${target.targetNumber} · Dart ${target.dartPosition} of 3`
+    : target.targetType === "bull" ? "Target Bull" : `Target D${target.targetNumber}`;
+  const choices = shanghai
+    ? [["S","SINGLE"],["D","DOUBLE"],["T","TREBLE"],["MISS","MISS"]]
+    : [["HIT",target.targetType === "bull" ? "BULL · 100" : "HIT · 50"],["MISS","MISS · 0"]];
+  const running = j.darts.reduce((sum,d)=>sum+d.score,0);
+  return `<section class="page-intro"><p class="eyebrow">OFFICIAL JDC · ${target.stage.toUpperCase()}</p><h1>JDC <span>Challenge</span></h1><p class="muted">${prompt}</p></section>
+    <section class="jdc-progress-panel"><div class="jdc-progress-meta"><span>DART ${j.cursor + 1} OF 57</span><b>${progress}%</b></div><div class="jdc-progress-track"><span style="width:${progress}%"></span></div><div class="jdc-live-score"><div><small>RUNNING SCORE</small><strong>${running}</strong></div><div><small>SECTION DARTS</small><strong>${stageDarts}</strong></div></div></section>
+    <section class="jdc-target-panel"><small>${target.targetType === "shanghai" ? "SHANGHAI TARGET" : target.targetType === "bull" ? "BULL TARGET" : "DOUBLES TARGET"}</small><strong>${target.targetType === "bull" ? "BULL" : target.targetType === "double" ? "D" + target.targetNumber : target.targetNumber}</strong><p>${shanghai ? "Choose the segment you hit." : "Record whether you hit the target."}</p><div class="jdc-choice-grid">${choices.map(([value,label])=>`<button class="jdc-choice" data-jdc-choice="${value}">${label}</button>`).join("")}</div></section>
+    <div class="jdc-game-actions"><button class="secondary-button" data-action="jdc-undo" ${j.cursor ? "" : "disabled"}>← UNDO LAST DART</button><button class="text-button" data-action="jdc-abandon">Exit challenge</button></div>
+    ${state.jdcError ? `<p class="match-notice">${state.jdcError}</p>` : ""}
+    ${j.cursor === 57 ? `<button class="primary-button full-width" data-action="jdc-finish" ${state.jdcSaving ? "disabled" : ""}>${state.jdcSaving ? "SAVING RESULT…" : "FINISH & SAVE RESULT"}</button>` : ""}
+    `;
+}
+
+function jdcStyles() {
+  return `
+  .jdc-hero,.jdc-progress-panel,.jdc-target-panel,.jdc-result-card,.jdc-history,.jdc-grade-guide{background:linear-gradient(145deg,#191b1e,#101113);border:1px solid #373a3f;border-radius:18px;padding:20px;margin:18px 0}
+  .jdc-hero{border-color:#9b792d;background:linear-gradient(145deg,#252117,#141414)}
+  .jdc-hero-top,.jdc-progress-meta,.jdc-live-score,.jdc-section-results>div,.jdc-history-row,.jdc-personal-best{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .jdc-dart-count{color:#e2bd61;font-weight:800;font-size:12px}
+  .jdc-hero h2{font-size:25px;margin:16px 0 8px}.jdc-hero p,.jdc-target-panel p{color:#aaa;line-height:1.5}
+  .jdc-stage-preview{display:grid;gap:10px;margin:20px 0}
+  .jdc-stage-preview span{display:grid;grid-template-columns:30px 1fr auto;align-items:center;background:#ffffff08;border:1px solid #ffffff12;border-radius:10px;padding:12px;font-size:12px;color:#c7a54d}
+  .jdc-stage-preview b{color:#fff}.jdc-stage-preview small{color:#999}
+  .jdc-grade-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .jdc-grade-tile{background:#ffffff08;border-radius:10px;padding:10px 4px;text-align:center;display:grid;gap:8px;justify-items:center}
+  .jdc-grade-tile small{font-size:11px;color:#bbb}
+  .jdc-grade{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:900;letter-spacing:.5px;min-width:54px}
+  .jdc-history-row{padding:12px 0;border-bottom:1px solid #ffffff12}.jdc-history-row>div{display:grid;gap:4px}.jdc-history-row small,.jdc-history-row strong span{font-size:11px;color:#999}.jdc-history-row strong{font-size:20px}.jdc-personal-best{background:#ffffff08;border-radius:12px;padding:14px;margin:12px 0 8px}.jdc-personal-best>div{display:grid;gap:5px}.jdc-personal-best small,.jdc-result-card small,.jdc-target-panel>small{font-size:10px;letter-spacing:1px;color:#aaa}.jdc-personal-best strong{font-size:23px;color:#e2bd61}
+  .jdc-progress-track{height:9px;background:#333;border-radius:20px;overflow:hidden;margin:10px 0 18px}.jdc-progress-track span{display:block;height:100%;background:#d6ad4d;border-radius:20px}
+  .jdc-progress-meta{font-size:12px;font-weight:800;color:#d7b65f}.jdc-live-score>div{display:grid;gap:4px}.jdc-live-score small{font-size:10px;color:#999;letter-spacing:1px}.jdc-live-score strong{font-size:27px}
+  .jdc-target-panel{text-align:center;padding:26px 18px}.jdc-target-panel>strong{display:block;font-size:76px;line-height:1.2;color:#e3bd62;margin:8px}
+  .jdc-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+  .jdc-choice{min-height:68px;border:1px solid #6d5a31;border-radius:12px;background:#242017;color:#fff;font-weight:900;font-size:16px}
+  .jdc-choice:active{background:#9b792d}.jdc-game-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0}
+  .jdc-result-card{text-align:center;border-color:#a17b2b}.jdc-final-score{display:block;font-size:64px;font-weight:900;margin:8px;color:#e4bf63}.jdc-result-card p{color:#aaa}
+  .jdc-section-results{background:#191b1e;border:1px solid #373a3f;border-radius:16px;padding:16px;margin:16px 0}.jdc-section-results>div{padding:11px 0;border-bottom:1px solid #ffffff12}.jdc-section-results>div:last-child{border:0}.jdc-section-results b{font-size:20px;color:#e2bd61}
+  .jdc-choice:disabled{opacity:.5}
+  @media(max-width:520px){.jdc-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jdc-stage-preview span{grid-template-columns:25px 1fr}.jdc-stage-preview small{grid-column:2}}
+  `;
+}
+
 function simplePage(title,subtitle,icon,body) {
   return `<section class="page-intro"><p class="eyebrow">DARTS BOT</p><h1>${title}</h1><p class="muted">${subtitle}</p></section><section class="info-panel"><span class="large-symbol">${icon}</span><h2>${body}</h2><p class="muted">This section will connect to your shared match and training records as development continues.</p></section>`;
 }
@@ -696,15 +1029,21 @@ function render() {
   else if(state.page==="history")content=historyPage();
   else if(state.page==="library")content=libraryPage();
   else if(state.page==="ai")content=aiPage();
-  else if(state.page==="training")content=simplePage("Training Centre","Focused practice to sharpen your game.","✣","Your training games");
+  else if(state.page==="training")content=jdcLandingPage();
+  else if(state.page==="jdc")content=jdcGamePage();
   else if(state.page==="stats")content=simplePage("Statistics","Track your scoring, finishing and consistency.","▥","Your performance dashboard");
   else content=simplePage("Match History","Every match, every leg and every improvement.","◷","Your match history");
 
-  app.innerHTML=`<div class="app-shell ${state.page==="match"?"match-active":""} ${state.colourTheme==="blue"?"theme-blue":""}"><header class="topbar"><button class="brand" data-action="dashboard"><span class="brand-mark">◎</span><span>DARTS <b>BOT</b><small>YOUR GAME. YOUR PROGRESS.</small></span></button><button class="profile-button" aria-label="Profile">MB</button></header><main>${content}</main><nav class="bottom-nav" aria-label="Main navigation">${navItems.map(([page,icon,label])=>`<button class="${state.page===page?"current":""}" data-action="${page}"><span>${icon}</span><small>${label}</small></button>`).join("")}</nav><footer>DARTS BOT <span>·</span> BUILDING YOUR GAME, ONE VISIT AT A TIME</footer></div>`;
+  app.innerHTML=`<style>${jdcStyles()}</style><div class="app-shell ${state.page==="match"?"match-active":""} ${state.colourTheme==="blue"?"theme-blue":""}"><header class="topbar"><button class="brand" data-action="dashboard"><span class="brand-mark">◎</span><span>DARTS <b>BOT</b><small>YOUR GAME. YOUR PROGRESS.</small></span></button><button class="profile-button" aria-label="Profile">MB</button></header><main>${content}</main><nav class="bottom-nav" aria-label="Main navigation">${navItems.map(([page,icon,label])=>`<button class="${state.page===page?"current":""}" data-action="${page}"><span>${icon}</span><small>${label}</small></button>`).join("")}</nav><footer>DARTS BOT <span>·</span> BUILDING YOUR GAME, ONE VISIT AT A TIME</footer></div>`;
 
   app.querySelectorAll("[data-action]").forEach(el=>el.addEventListener("click",()=>{
     const a=el.dataset.action;
     if(a==="start-match")startMatch();
+    else if(a==="start-jdc"){startJdc();setPage("jdc");}
+    else if(a==="jdc-undo")jdcUndoDart();
+    else if(a==="jdc-finish")saveJdcSession();
+    else if(a==="jdc-abandon"){if(confirm("Exit this JDC attempt? Your unfinished attempt will not be saved.")){state.jdc=null;setPage("training");}}
+
     else if(a==="retry-save")saveCompletedMatch();
     else if(a==="refresh-history")loadMatchHistory();
     else if(a==="refresh-ai")loadAiProfile();
@@ -732,6 +1071,7 @@ function render() {
   app.querySelectorAll("[data-setup-cancel]").forEach(el=>el.addEventListener("click",()=>{state.editingSetupId=null;render();}));
   app.querySelectorAll("[data-setup-del]").forEach(el=>el.addEventListener("click",async()=>{if(!confirm("Delete this saved setup? Historical match snapshots remain unchanged."))return;try{await apiRequest("/api/setups",{method:"POST",body:JSON.stringify({action:"delete",id:el.dataset.setupDel})});if(state.selectedSetupId===el.dataset.setupDel)state.selectedSetupId="";await loadLibrary();}catch(e){state.libraryError=e.message;render();}}));
   app.querySelectorAll("[data-match-id]").forEach(el => el.addEventListener("click", () => openMatchReview(el.dataset.matchId)));
+  app.querySelectorAll("[data-jdc-choice]").forEach(el=>el.addEventListener("click",()=>jdcScoreDart(el.dataset.jdcChoice)));
   app.querySelectorAll("[data-dart-code]").forEach(el=>el.addEventListener("click",()=>{
     if(state.dartSelections.length<3 && !previewDartEntry().ended){state.dartSelections.push(el.dataset.dartCode);render();}
   }));
