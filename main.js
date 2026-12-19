@@ -5,9 +5,9 @@ import {
 
 const app = document.querySelector("#app");
 const API_BASE = "https://darts-bot-api.marcb1986.workers.dev";
-if (localStorage.getItem("dartsbot_layout_default_migrated") !== "true") {
-  localStorage.setItem("dartsbot_display_layout", "side-by-side");
-  localStorage.setItem("dartsbot_layout_default_migrated", "true");
+if (localStorage.getItem("dartsbot_layout_split_default_v1") !== "true") {
+  localStorage.setItem("dartsbot_display_layout", "split-screen");
+  localStorage.setItem("dartsbot_layout_split_default_v1", "true");
 }
 const state = {
   apiToken: sessionStorage.getItem("dartsbot_api_token") || "",
@@ -16,7 +16,7 @@ const state = {
   saveStatus: "",
   historyMatches: [], historyLoading: false, historyError: "", historyMonth: "all", historyVisible: 5, selectedHistoryMatch: null, reviewLoading: false,
   aiProfile: null, aiLoading: false, aiError: "",
-  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") === "small-scoreboard" ? "small-scoreboard" : "side-by-side", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
+  page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: ["side-by-side","small-scoreboard","split-screen"].includes(localStorage.getItem("dartsbot_display_layout")) ? localStorage.getItem("dartsbot_display_layout") : "split-screen", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
   libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: localStorage.getItem("dartsbot_default_setup_id") || "", defaultSetupId: localStorage.getItem("dartsbot_default_setup_id") || "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
   doubles: null, doublesTarget: 20, doublesSaving: false, doublesError: "", jdc: null, jdcHistory: [], jdcHistoryLoading: false, jdcSaving: false, jdcError: "",
