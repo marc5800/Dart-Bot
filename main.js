@@ -874,6 +874,8 @@ function jdcStyles() {
   .jdc-dart-card{padding:9px 8px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px;min-height:15px;margin:3px 0}.jdc-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.jdc-option{min-height:39px;padding:7px 3px;font-size:11px;border-radius:8px}
   @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr auto;gap:6px}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-dart-grid{gap:5px}.jdc-dart-card{padding:6px 4px}.jdc-option{font-size:10px;min-height:35px;padding:6px 2px}}
   .app-shell.jdc-active .topbar{display:none}
+  .app-shell.jdc-active .bottom-nav{display:none}
+  .app-shell.jdc-active main{padding-bottom:8px}
   /* Small vertical trim so the visit controls remain visible on tablet. */
   /* Final tablet fit: preserve readable type while reserving room for Undo and Confirm. */
   .app-shell.jdc-active main{padding-top:0;padding-bottom:78px}
