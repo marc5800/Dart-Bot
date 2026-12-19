@@ -755,32 +755,33 @@ function jdcGamePage() {
   }
 
   const target = j.plan[j.cursor];
-  const shanghai = target.targetType === "shanghai";
-  const visitSize = shanghai ? 3 : 1;
+  const visitSize = 3;
   const selected = j.selections || [];
   const running = j.darts.reduce((sum,d)=>sum+d.score,0);
   const progress = Math.round(j.cursor / 57 * 100);
-  const prompt = shanghai
-    ? `Target ${target.targetNumber} · Three darts`
-    : target.targetType === "bull" ? "Target Bull · One dart" : `Target D${target.targetNumber} · One dart`;
-  const choices = shanghai
+  const choices = target.targetType === "shanghai"
     ? [["S","SINGLE"],["D","DOUBLE"],["T","TREBLE"],["MISS","MISS"]]
     : [["HIT",target.targetType === "bull" ? "HIT · 100" : "HIT · 50"],["MISS","MISS · 0"]];
   const sectionDarts = j.darts.filter(d => d.sectionName === target.section).length;
   const allSelected = selected.length === visitSize && selected.every(Boolean);
 
   const dartCards = Array.from({length:visitSize},(_,i)=>{
+    const dartTarget = j.plan[j.cursor+i];
     const value = selected[i];
     const label = value ? (value === "HIT" ? "HIT" : value === "MISS" ? "MISS" : value === "S" ? "SINGLE" : value === "D" ? "DOUBLE" : "TREBLE") : "Select below";
     const buttons = choices.map(([choice,name]) =>
       `<button class="jdc-option ${value===choice?"selected":""}" data-jdc-position="${i}" data-jdc-choice="${choice}">${name}</button>`
     ).join("");
-    return `<div class="jdc-dart-card"><div class="jdc-dart-title">DART ${i+1}</div><div class="jdc-dart-picked">${label}</div><div class="jdc-options">${buttons}</div></div>`;
+    const cardTarget = dartTarget.targetType === "shanghai" ? dartTarget.targetNumber : dartTarget.targetType === "bull" ? "BULL" : "D"+dartTarget.targetNumber;
+    return `<div class="jdc-dart-card"><div class="jdc-dart-title">DART ${i+1} · ${cardTarget}</div><div class="jdc-dart-picked">${label}</div><div class="jdc-options">${buttons}</div></div>`;
   }).join("");
 
-  return `<section class="jdc-compact-head"><div><p class="eyebrow">OFFICIAL JDC · ${target.stage.toUpperCase()}</p><h1>JDC Challenge</h1><p class="muted">${prompt}</p></div><div class="jdc-mini-stat"><small>SCORE</small><strong>${running}</strong></div></section>
-    <section class="jdc-compact-progress"><div class="jdc-progress-meta"><span>DART ${j.cursor+1}–${Math.min(57,j.cursor+visitSize)} OF 57</span><b>${progress}%</b></div><div class="jdc-progress-track"><span style="width:${progress}%"></span></div><div class="jdc-compact-stats"><span>SECTION: <b>${sectionDarts} darts</b></span><span>VISITS: <b>${j.visits.length}</b></span></div></section>
-    <section class="jdc-compact-target"><small>CURRENT TARGET</small><strong>${target.targetType === "bull" ? "BULL" : target.targetType === "double" ? "D" + target.targetNumber : target.targetNumber}</strong></section>
+  return `<section class="jdc-one-line-top">
+      <div class="jdc-one-line-title"><p class="eyebrow">OFFICIAL JDC · ${target.stage.toUpperCase()}</p><h1>JDC Challenge</h1></div>
+      <div class="jdc-one-line-progress"><div class="jdc-progress-meta"><span>DART ${j.cursor+1}–${Math.min(57,j.cursor+visitSize)} / 57</span><b>${progress}%</b></div><div class="jdc-progress-track"><span style="width:${progress}%"></span></div><div class="jdc-compact-stats"><span>SECTION: <b>${sectionDarts}</b></span><span>VISITS: <b>${j.visits.length}</b></span></div></div>
+      <div class="jdc-one-line-target"><small>TARGET</small><strong>${target.targetType === "bull" ? "BULL" : target.targetType === "double" ? "D" + target.targetNumber : target.targetNumber}</strong></div>
+      <div class="jdc-one-line-score"><small>SCORE</small><strong>${running}</strong></div>
+    </section>
     <section class="jdc-dart-grid">${dartCards}</section>
     <div class="jdc-compact-actions"><button class="secondary-button" data-action="jdc-undo" ${j.visits.length ? "" : "disabled"}>UNDO VISIT</button><button class="primary-button" data-action="jdc-confirm-visit" ${allSelected ? "" : "disabled"}>CONFIRM VISIT →</button></div>
     ${state.jdcError ? `<p class="match-notice">${state.jdcError}</p>` : ""}
@@ -846,6 +847,12 @@ function jdcStyles() {
   .jdc-option{min-height:29px;padding:5px 1px;font-size:9px}
   .jdc-compact-actions{gap:6px;margin:5px 0}
   .jdc-compact-actions button{min-height:35px;padding:5px 7px;font-size:10px}
+  .jdc-one-line-top{display:grid;grid-template-columns:minmax(145px,1.05fr) minmax(190px,1.8fr) minmax(88px,.55fr) minmax(72px,.45fr);align-items:center;gap:9px;margin:2px 0 9px;padding:8px 10px;background:#15181c;border:1px solid #3b4149;border-radius:10px}
+  .jdc-one-line-title .eyebrow{font-size:9px;line-height:1.1;margin:0 0 3px}.jdc-one-line-title h1{font-size:clamp(18px,2.2vw,25px);line-height:1;margin:0}
+  .jdc-one-line-progress{min-width:0}.jdc-one-line-target,.jdc-one-line-score{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:7px 8px;border:1px solid #6d572d;border-radius:8px;background:#201d16}
+  .jdc-one-line-target small,.jdc-one-line-score small{font-size:9px;color:#aaa}.jdc-one-line-target strong{font-size:23px;line-height:1;color:#e4bf63}.jdc-one-line-score strong{font-size:20px;line-height:1;color:#e4bf63}
+  .jdc-dart-card{padding:9px 8px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px;min-height:15px;margin:3px 0}.jdc-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.jdc-option{min-height:39px;padding:7px 3px;font-size:11px;border-radius:8px}
+  @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr auto;gap:6px}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-dart-grid{gap:5px}.jdc-dart-card{padding:6px 4px}.jdc-option{font-size:10px;min-height:35px;padding:6px 2px}}
   `;
 }
 
