@@ -873,6 +873,29 @@ function jdcStyles() {
   .jdc-one-line-target small,.jdc-one-line-score small{font-size:9px;color:#aaa}.jdc-one-line-target strong{font-size:23px;line-height:1;color:#e4bf63}.jdc-one-line-score strong{font-size:20px;line-height:1;color:#e4bf63}
   .jdc-dart-card{padding:9px 8px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px;min-height:15px;margin:3px 0}.jdc-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.jdc-option{min-height:39px;padding:7px 3px;font-size:11px;border-radius:8px}
   @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr auto;gap:6px}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-dart-grid{gap:5px}.jdc-dart-card{padding:6px 4px}.jdc-option{font-size:10px;min-height:35px;padding:6px 2px}}
+  /* Tablet layout: title and progress first, target and score on their own full-width row. */
+  .jdc-one-line-top{grid-template-columns:minmax(230px,1fr) minmax(350px,2fr);grid-template-rows:auto auto;gap:12px 18px;padding:15px 18px;margin:4px 0 14px}
+  .jdc-one-line-title{grid-column:1;grid-row:1;align-self:center}
+  .jdc-one-line-title .eyebrow{font-size:13px;letter-spacing:1.5px;margin-bottom:7px}
+  .jdc-one-line-title h1{font-size:clamp(30px,3vw,40px);line-height:1.05}
+  .jdc-one-line-progress{grid-column:2;grid-row:1;align-self:center}
+  .jdc-one-line-progress .jdc-progress-meta{font-size:18px;font-weight:900}
+  .jdc-one-line-progress .jdc-progress-track{height:13px;margin:12px 0}
+  .jdc-one-line-progress .jdc-compact-stats{font-size:15px}
+  .jdc-one-line-target{grid-column:1;grid-row:2}
+  .jdc-one-line-score{grid-column:2;grid-row:2}
+  .jdc-one-line-target,.jdc-one-line-score{min-height:78px;padding:13px 18px;border-radius:11px}
+  .jdc-one-line-target small,.jdc-one-line-score small{font-size:15px;letter-spacing:.8px}
+  .jdc-one-line-target strong,.jdc-one-line-score strong{font-size:clamp(36px,4vw,48px)}
+  .jdc-dart-grid{gap:14px;margin:14px 0 17px}
+  .jdc-dart-card{padding:18px 14px;border-radius:15px}
+  .jdc-dart-title{font-size:19px;letter-spacing:1px}
+  .jdc-dart-picked{font-size:17px;min-height:24px;margin:8px 0}
+  .jdc-options{gap:10px}
+  .jdc-option{min-height:70px;padding:13px 8px;font-size:18px;border-radius:11px}
+  .jdc-compact-actions{gap:14px;margin:16px 0}
+  .jdc-compact-actions button{min-height:64px;padding:13px 16px;font-size:17px}
+  @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr 1fr;gap:9px;padding:10px}.jdc-one-line-title{grid-column:1/-1;grid-row:1}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-one-line-title h1{font-size:24px}.jdc-one-line-progress .jdc-progress-meta{font-size:13px}.jdc-one-line-progress .jdc-compact-stats{font-size:10px}.jdc-one-line-target,.jdc-one-line-score{min-height:52px;padding:8px}.jdc-one-line-target strong,.jdc-one-line-score strong{font-size:29px}.jdc-dart-grid{gap:6px}.jdc-dart-card{padding:8px 4px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px}.jdc-option{min-height:42px;font-size:11px;padding:7px 2px}.jdc-compact-actions button{min-height:44px;font-size:11px}}
   `;
 }
 
