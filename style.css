@@ -2140,3 +2140,54 @@ footer span { color:var(--gold); padding:0 5px; }
 .theme-blue .layout-split-screen > .reference-entry-panel .dart-target-column:nth-child(1) button { background:#454b54 !important; }
 .theme-blue .layout-split-screen > .reference-entry-panel .dart-target-column:nth-child(2) button { background:#373e48 !important; }
 .theme-blue .layout-split-screen > .reference-entry-panel .dart-target-column:nth-child(3) button { background:#292f39 !important; }
+
+
+/* Split Screen only: make remaining scores and performance figures the
+   dominant visual elements while keeping the central keypad unchanged. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-split-screen .live-player > strong {
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    box-sizing:border-box !important;
+    text-align:center !important;
+    white-space:nowrap !important;
+    font-size:clamp(76px,9.2vw,150px) !important;
+    font-weight:900 !important;
+    letter-spacing:-.055em !important;
+    line-height:.98 !important;
+    margin:clamp(14px,2.2vh,30px) 0 clamp(18px,2.8vh,38px) !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average {
+    width:100% !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-auto-rows:minmax(0,1fr) !important;
+    column-gap:clamp(10px,1.2vw,20px) !important;
+    row-gap:clamp(24px,4.2vh,48px) !important;
+    align-items:center !important;
+    padding:clamp(8px,1.4vh,18px) 0 !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric {
+    min-width:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    text-align:center !important;
+    gap:7px !important;
+    font-size:clamp(15px,1.35vw,21px) !important;
+    line-height:1.15 !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric span {
+    font-size:clamp(14px,1.25vw,20px) !important;
+    font-weight:800 !important;
+    letter-spacing:.015em !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric b {
+    display:block !important;
+    font-size:clamp(25px,2.25vw,36px) !important;
+    font-weight:900 !important;
+    line-height:1 !important;
+    font-variant-numeric:tabular-nums !important;
+  }
+}
