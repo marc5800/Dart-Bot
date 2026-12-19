@@ -875,6 +875,27 @@ function jdcStyles() {
   @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr auto;gap:6px}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-dart-grid{gap:5px}.jdc-dart-card{padding:6px 4px}.jdc-option{font-size:10px;min-height:35px;padding:6px 2px}}
   .app-shell.jdc-active .topbar{display:none}
   /* Small vertical trim so the visit controls remain visible on tablet. */
+  /* Final tablet fit: preserve readable type while reserving room for Undo and Confirm. */
+  .app-shell.jdc-active main{padding-top:0;padding-bottom:78px}
+  .jdc-one-line-top{padding:8px 12px;gap:6px 12px;margin:0 0 8px}
+  .jdc-one-line-title .eyebrow{font-size:11px;margin-bottom:3px}
+  .jdc-one-line-title h1{font-size:30px}
+  .jdc-one-line-progress .jdc-progress-meta{font-size:15px}
+  .jdc-one-line-progress .jdc-progress-track{height:8px;margin:6px 0}
+  .jdc-one-line-progress .jdc-compact-stats{font-size:12px}
+  .jdc-one-line-target,.jdc-one-line-score{min-height:54px;padding:7px 12px}
+  .jdc-one-line-target small,.jdc-one-line-score small{font-size:12px}
+  .jdc-one-line-target strong,.jdc-one-line-score strong{font-size:34px}
+  .jdc-dart-grid{gap:9px;margin:8px 0 9px}
+  .jdc-dart-card{padding:9px 8px;border-radius:12px}
+  .jdc-dart-title{font-size:16px}
+  .jdc-dart-picked{font-size:14px;min-height:18px;margin:4px 0}
+  .jdc-options{gap:6px}
+  .jdc-option{min-height:52px;padding:7px 4px;font-size:15px}
+  .jdc-compact-actions{gap:10px;margin:8px 0}
+  .jdc-compact-actions button{min-height:48px;padding:8px 12px;font-size:14px}
+  .app-shell.jdc-active .text-button{margin-top:0;padding:2px 0}
+  @media(max-width:760px){.jdc-one-line-top{padding:7px;gap:5px}.jdc-one-line-title h1{font-size:22px}.jdc-one-line-progress .jdc-progress-meta{font-size:12px}.jdc-one-line-progress .jdc-compact-stats{font-size:9px}.jdc-one-line-target,.jdc-one-line-score{min-height:44px;padding:6px}.jdc-one-line-target strong,.jdc-one-line-score strong{font-size:25px}.jdc-dart-grid{gap:5px;margin:6px 0}.jdc-dart-card{padding:6px 3px}.jdc-dart-title{font-size:11px}.jdc-dart-picked{font-size:10px}.jdc-option{min-height:37px;font-size:10px;padding:5px 1px}.jdc-compact-actions button{min-height:40px;font-size:10px}}
   .app-shell.jdc-active main{padding-top:2px;padding-bottom:82px}
   .jdc-one-line-top{padding:9px 13px;gap:8px 14px;margin:2px 0 9px}
   .jdc-one-line-title .eyebrow{font-size:11px;margin-bottom:4px}
