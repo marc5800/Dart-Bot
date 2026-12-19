@@ -799,14 +799,19 @@ function jdcGamePage() {
     <section class="jdc-dart-grid">${dartCards}</section>
     <div class="jdc-compact-actions"><button class="secondary-button" data-action="jdc-undo" ${j.visits.length ? "" : "disabled"}>UNDO VISIT</button><button class="primary-button" data-action="jdc-confirm-visit" ${allSelected ? "" : "disabled"}>CONFIRM VISIT →</button></div>
     ${state.jdcError ? `<p class="match-notice">${state.jdcError}</p>` : ""}
-    <button class="text-button" data-action="jdc-abandon">Exit challenge</button>`;    ${state.jdcError ? `<p class="match-notice">${state.jdcError}</p>` : ""}
     <button class="text-button" data-action="jdc-abandon">Exit challenge</button>`;
 }
 
 function jdcStyles() {
   return `
   .jdc-hero,.jdc-progress-panel,.jdc-target-panel,.jdc-result-card,.jdc-history,.jdc-grade-guide{background:linear-gradient(145deg,#191b1e,#101113);border:1px solid #373a3f;border-radius:14px;padding:14px;margin:10px 0}
-  .jdc-hero{border-color:#9b792d;background:linear-gradient(145deg,#252117,#141414)}\n  .training-game-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}\n  .training-game-tile{display:flex;align-items:center;gap:12px;min-height:82px;padding:16px;background:linear-gradient(145deg,#1b1d20,#111315);border:1px solid #80652e;border-radius:13px;color:#fff;text-align:left}\n  .training-game-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:10px;background:#2a2418;color:#e4bf63;font-size:24px}\n  .training-game-name{font-size:16px;font-weight:850;flex:1}\n  .training-game-arrow{font-size:27px;color:#e4bf63}\n  .training-back{margin:0 0 8px;padding:4px 0}\n  @media(max-width:520px){.training-game-menu{grid-template-columns:1fr}.training-game-tile{min-height:68px}}
+  .jdc-hero{border-color:#9b792d;background:linear-gradient(145deg,#252117,#141414)}
+  .training-game-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+  .training-game-tile{display:flex;align-items:center;gap:12px;min-height:82px;padding:16px;background:linear-gradient(145deg,#1b1d20,#111315);border:1px solid #80652e;border-radius:13px;color:#fff;text-align:left}
+  .training-game-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:10px;background:#2a2418;color:#e4bf63;font-size:24px}
+  .training-game-name{font-size:16px;font-weight:850;flex:1}
+  .training-game-arrow{font-size:27px;color:#e4bf63}
+  .training-back{margin:0 0 8px;padding:4px 0}\n  @media(max-width:520px){.training-game-menu{grid-template-columns:1fr}.training-game-tile{min-height:68px}}
   .jdc-hero-top,.jdc-progress-meta,.jdc-live-score,.jdc-section-results>div,.jdc-history-row,.jdc-personal-best{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .jdc-dart-count{color:#e2bd61;font-weight:800;font-size:12px}
   .jdc-hero h2{font-size:23px;margin:10px 0 6px}.jdc-hero p,.jdc-target-panel p{color:#aaa;line-height:1.4}
