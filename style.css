@@ -2191,3 +2191,36 @@ footer span { color:var(--gold); padding:0 5px; }
     font-variant-numeric:tabular-nums !important;
   }
 }
+
+
+/* Split Screen only: keep the four enlarged stats in a continuous,
+   properly joined 2x2 grid with uninterrupted divider lines. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-split-screen .reference-average {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    gap:0 !important;
+    row-gap:0 !important;
+    column-gap:0 !important;
+    padding:0 !important;
+    margin-top:clamp(12px,1.8vh,22px) !important;
+    border-top:1px solid rgba(255,255,255,.24) !important;
+    border-bottom:1px solid rgba(255,255,255,.16) !important;
+    box-sizing:border-box !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric {
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    box-sizing:border-box !important;
+    padding:clamp(10px,1.7vh,20px) 5px !important;
+    border:0 !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(odd) {
+    border-right:1px solid rgba(255,255,255,.2) !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(-n+2) {
+    border-bottom:1px solid rgba(255,255,255,.2) !important;
+  }
+}
