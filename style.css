@@ -1967,3 +1967,176 @@ footer span { color:var(--gold); padding:0 5px; }
     display:grid !important;
   }
 }
+
+
+/* Split Screen: player panels flank a central scoring console. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-split-screen {
+    box-sizing:border-box !important;
+    width:100% !important;
+    height:calc(100dvh - 8px) !important;
+    min-height:0 !important;
+    max-height:calc(100dvh - 8px) !important;
+    padding:6px 10px !important;
+    margin:0 !important;
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr) !important;
+    grid-template-rows:42px 46px minmax(0,1fr) !important;
+    grid-template-areas:
+      "head head head"
+      "player checkout bot"
+      "player entry bot" !important;
+    gap:7px 10px !important;
+    align-content:stretch !important;
+    overflow:hidden !important;
+  }
+  .layout-split-screen > .match-header-strip {
+    grid-area:head !important;
+    height:42px !important;
+    min-height:42px !important;
+    margin:0 !important;
+  }
+  .layout-split-screen > .reference-score-grid {
+    display:contents !important;
+  }
+  .layout-split-screen > .reference-score-grid > .live-player:first-child {
+    grid-area:player !important;
+  }
+  .layout-split-screen > .reference-score-grid > .live-player:last-child {
+    grid-area:bot !important;
+  }
+  .layout-split-screen > .reference-score-grid > .live-player {
+    box-sizing:border-box !important;
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    margin:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    justify-content:flex-start !important;
+    padding:clamp(10px,1.3vw,20px) !important;
+  }
+  .layout-split-screen .live-player > strong {
+    font-size:clamp(54px,7vw,112px) !important;
+    line-height:1 !important;
+    margin:clamp(12px,2vh,28px) 0 !important;
+  }
+  .layout-split-screen .reference-average {
+    margin-top:auto !important;
+    display:grid !important;
+    gap:clamp(8px,1.4vh,16px) !important;
+  }
+  .layout-split-screen .average-metric {
+    display:flex !important;
+    justify-content:space-between !important;
+    gap:8px !important;
+    font-size:clamp(12px,1.25vw,18px) !important;
+  }
+  .layout-split-screen > .checkout-panel {
+    grid-area:checkout !important;
+    width:100% !important;
+    height:46px !important;
+    min-height:46px !important;
+    max-height:46px !important;
+    box-sizing:border-box !important;
+    margin:0 !important;
+    padding:5px 8px !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:8px !important;
+  }
+  .layout-split-screen > .reference-entry-panel {
+    grid-area:entry !important;
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    max-height:100% !important;
+    box-sizing:border-box !important;
+    margin:0 !important;
+    padding:8px !important;
+    overflow:hidden !important;
+    display:flex !important;
+    flex-direction:column !important;
+  }
+  .layout-split-screen > .reference-entry-panel .section-heading {
+    flex:0 0 auto !important;
+    margin:0 0 4px !important;
+  }
+  .layout-split-screen > .reference-entry-panel .entry-mode-switch {
+    flex:0 0 auto !important;
+    margin:3px auto 6px !important;
+  }
+  .layout-split-screen > .reference-entry-panel .dart-board-entry,
+  .layout-split-screen > .reference-entry-panel .total-entry {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    gap:6px !important;
+  }
+  .layout-split-screen > .reference-entry-panel .dart-slots {
+    flex:0 0 auto !important;
+  }
+  .layout-split-screen > .reference-entry-panel .dart-target-grid {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:5px !important;
+  }
+  .layout-split-screen > .reference-entry-panel .dart-target-column {
+    min-width:0 !important;
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows:auto repeat(10,minmax(0,1fr)) !important;
+    gap:3px !important;
+    align-content:stretch !important;
+  }
+  .layout-split-screen > .reference-entry-panel .dart-target-column > b {
+    grid-column:1/-1 !important;
+    font-size:clamp(9px,.85vw,12px) !important;
+    letter-spacing:.04em !important;
+  }
+  .layout-split-screen > .reference-entry-panel .dart-target-column button {
+    min-height:0 !important;
+    height:100% !important;
+    padding:1px !important;
+    font-size:clamp(11px,1.15vw,17px) !important;
+    line-height:1 !important;
+  }
+  .layout-split-screen > .reference-entry-panel .bull-row {
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:4px !important;
+  }
+  .layout-split-screen > .reference-entry-panel .bull-row button {
+    min-width:0 !important;
+    min-height:36px !important;
+    padding:3px 2px !important;
+    font-size:clamp(10px,1vw,14px) !important;
+  }
+  .layout-split-screen > .reference-entry-panel .bull-row button small {
+    display:none !important;
+  }
+  .layout-split-screen > .reference-entry-panel .score-entry-actions {
+    flex:0 0 auto !important;
+    display:grid !important;
+    grid-template-columns:1fr 1.5fr !important;
+    gap:5px !important;
+    margin-top:2px !important;
+  }
+  .layout-split-screen > .reference-entry-panel > .tiny,
+  .layout-split-screen > .turn-status,
+  .layout-split-screen > .small-scoreboard-table,
+  .layout-split-screen > .info-panel,
+  .layout-split-screen > .match-notice,
+  .layout-split-screen > .landscape-end-match {
+    display:none !important;
+  }
+}
+.theme-blue .layout-split-screen > .reference-entry-panel .dart-target-column:nth-child(1) button { background:#454b54 !important; }
+.theme-blue .layout-split-screen > .reference-entry-panel .dart-target-column:nth-child(2) button { background:#373e48 !important; }
+.theme-blue .layout-split-screen > .reference-entry-panel .dart-target-column:nth-child(3) button { background:#292f39 !important; }
