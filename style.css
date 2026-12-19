@@ -2224,3 +2224,32 @@ footer span { color:var(--gold); padding:0 5px; }
     border-bottom:1px solid rgba(255,255,255,.2) !important;
   }
 }
+
+
+/* Split Screen: increase player score and stat typography while preserving
+   the existing 2x2 metric grid and its fixed divider alignment. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-split-screen .live-player > strong {
+    font-size:clamp(88px,11vw,176px) !important;
+    line-height:.94 !important;
+    letter-spacing:-.06em !important;
+    margin:clamp(10px,1.7vh,22px) 0 clamp(12px,1.8vh,24px) !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    margin-top:clamp(8px,1.2vh,16px) !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric {
+    padding:clamp(12px,2vh,24px) 5px !important;
+    gap:clamp(5px,.8vh,9px) !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric span {
+    font-size:clamp(16px,1.5vw,23px) !important;
+    line-height:1.12 !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric b {
+    font-size:clamp(30px,2.8vw,46px) !important;
+    line-height:1 !important;
+  }
+}
