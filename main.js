@@ -19,7 +19,7 @@ const state = {
   page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") === "small-scoreboard" ? "small-scoreboard" : "side-by-side", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
   libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: localStorage.getItem("dartsbot_default_setup_id") || "", defaultSetupId: localStorage.getItem("dartsbot_default_setup_id") || "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
-  jdc: null, jdcHistory: [], jdcHistoryLoading: false, jdcSaving: false, jdcError: "",
+  doubles: null, doublesSaving: false, doublesError: "", jdc: null, jdcHistory: [], jdcHistoryLoading: false, jdcSaving: false, jdcError: "",
 };
 
 const navItems = [
@@ -733,7 +733,8 @@ function jdcLandingPage() {
         <span class="training-game-name">JDC Challenge</span>
         <span class="training-game-arrow">›</span>
       </button>
-    </section>`;
+    
+      <button class="training-game-tile" data-action="training-doubles-details"><span class="training-game-icon">◎</span><span class="training-game-name">Doubles Practice</span><span class="training-game-arrow">›</span></button></section>`;
 }
 
 function jdcDetailsPage() {
@@ -741,6 +742,46 @@ function jdcDetailsPage() {
     <section class="jdc-hero"><div class="jdc-hero-top"><span class="eyebrow">OFFICIAL JDC ROUTINE</span><span class="jdc-dart-count">57 DARTS</span></div><h2>Test your all-round game.</h2><p>Shanghai scoring, doubles and bull. Your result is graded automatically using the JDC scale.</p><div class="jdc-stage-preview"><span>01 <b>Shanghai 10–15</b><small>18 darts</small></span><span>02 <b>Doubles 1–20 + Bull</b><small>21 darts</small></span><span>03 <b>Shanghai 15–20</b><small>18 darts</small></span></div><button class="primary-button full-width" data-action="start-jdc">START JDC CHALLENGE →</button></section>
     <section class="jdc-grade-guide"><div class="section-heading"><h2>JDC grade scale</h2><span class="muted">OFFICIAL SCORE BANDS</span></div><div class="jdc-grade-grid">${JDC_GRADES.map(g=>`<div class="jdc-grade-tile"><span class="jdc-grade" style="background:${g.colour};color:${g.text}">${g.name.toUpperCase()}</span><small>${g.min}–${g.max === Infinity ? "UP" : g.max}</small></div>`).join("")}</div></section>
     ${jdcHistoryMarkup()}`;
+}
+
+
+function doublesDetailsPage() {
+  const d=state.doubles, target=d?.target||20, visits=d?.visitCount||10;
+  return \`<button class="text-button training-back" data-action="training">← BACK TO TRAINING</button>
+  <section class="page-intro"><p class="eyebrow">TRAINING GAME</p><h1>Doubles <span>Practice</span></h1><p class="muted">Choose a double and practise it over a set number of three-dart visits.</p></section>
+  <section class="jdc-hero"><label class="eyebrow" for="doubles-target">TARGET DOUBLE</label>
+  <select id="doubles-target" class="history-filter" style="width:100%;margin:6px 0 16px">\${Array.from({length:20},(_,i)=>\`<option value="\${i+1}" \${target===i+1?"selected":""}>D\${i+1}</option>\`).join("")}</select>
+  <label class="eyebrow" for="doubles-visits">NUMBER OF VISITS · 3 DARTS EACH</label><input id="doubles-visits" class="history-filter" type="number" min="1" max="100" value="\${visits}" style="width:100%;margin:6px 0 16px"/>
+  <p class="muted">Total throws: \${visits*3} darts at D\${target}.</p><button class="primary-button full-width" data-action="doubles-start">START PRACTICE →</button></section>\`;
+}
+function startDoublesPractice() {
+ const target=Number(document.querySelector("#doubles-target")?.value||20), visitCount=Math.max(1,Math.min(100,Number(document.querySelector("#doubles-visits")?.value||10)));
+ state.doubles={id:\`dbl_\${Date.now()}_\${Math.random().toString(36).slice(2,8)}\`,startedAt:new Date().toISOString(),target,visitCount,darts:[],cursor:0,selections:[],saved:false};
+ state.doublesError="";state.doublesSaving=false;setPage("doubles-game");
+}
+function doublesSelect(position,choice) { const d=state.doubles;if(!d||d.saved||state.doublesSaving)return;d.selections[position]=choice;render(); }
+function doublesConfirmVisit() {
+ const d=state.doubles;if(!d||d.saved||state.doublesSaving||d.selections.length!==3||d.selections.some(x=>!x))return;
+ const visit=d.cursor+1;
+ for(let i=0;i<3;i++){const hit=d.selections[i]==="HIT";d.darts.push({dartNumber:d.darts.length+1,visitNumber:visit,targetNumber:d.target,targetType:"double",targetSegment:\`D\${d.target}\`,dartPosition:i+1,segment:hit?\`D\${d.target}\`:"MISS",multiplier:hit?2:0,score:hit?1:0,outcome:hit?"hit":"miss",sectionName:"Doubles Practice",recordedAt:new Date().toISOString()});}
+ d.cursor++;d.selections=[];render();
+}
+function doublesUndoVisit(){const d=state.doubles;if(!d||!d.cursor||state.doublesSaving)return;d.darts.splice(-3,3);d.cursor--;d.selections=[];render();}
+async function saveDoublesPractice(){
+ const d=state.doubles;if(!d||d.cursor!==d.visitCount||state.doublesSaving)return;
+ state.doublesSaving=true;state.doublesError="";render();
+ const completedAt=new Date().toISOString(),hits=d.darts.filter(x=>x.outcome==="hit").length,total=d.darts.length,conversion=total?Math.round(hits/total*10000)/100:0;
+ const payload={session:{id:d.id,playedAt:completedAt,gameType:"doubles",dartSetupSnapshot:selectedSetup()?JSON.parse(JSON.stringify({id:selectedSetup().id,name:selectedSetup().name,...(selectedSetup().setup_data||{})})):null,results:{targetDouble:\`D\${d.target}\`,visits:d.visitCount,totalThrows:total,hits,misses:total-hits,conversion}},metadata:{status:"completed",difficulty:"practice",settings:{targetDouble:d.target,visits:d.visitCount},startedAt:d.startedAt,completedAt,durationSeconds:Math.max(0,Math.round((Date.parse(completedAt)-Date.parse(d.startedAt))/1000)),dartsThrown:total,hits,accuracy:conversion},darts:d.darts,gameData:{doubles:{targetDouble:d.target,visits:d.visitCount,hits,throws:total,conversion}}};
+ try{await apiRequest("/api/training/sessions",{method:"POST",body:JSON.stringify(payload)});d.saved=true;}catch(e){state.doublesError=e.message;}
+ state.doublesSaving=false;render();
+}
+function doublesGamePage(){
+ const d=state.doubles;if(!d)return doublesDetailsPage();
+ const total=d.visitCount*3,hits=d.darts.filter(x=>x.outcome==="hit").length,thrown=d.darts.length,conversion=thrown?Math.round(hits/thrown*100):0;
+ if(d.saved)return \`<section class="jdc-result-card"><p class="eyebrow">DOUBLES PRACTICE COMPLETE</p><h1>D\${d.target}</h1><div class="jdc-section-results"><div><span>Hits</span><b>\${hits}</b></div><div><span>Total throws</span><b>\${total}</b></div><div><span>Conversion</span><b>\${Math.round(hits/total*100)}%</b></div></div><button class="primary-button full-width" data-action="training-doubles-details">NEW SESSION</button><button class="secondary-button full-width" data-action="training">BACK TO TRAINING</button></section>\`;
+ if(d.cursor>=d.visitCount)return \`<section class="jdc-result-card"><p class="eyebrow">DOUBLES PRACTICE COMPLETE</p><h1>D\${d.target}</h1><div class="jdc-section-results"><div><span>Hits</span><b>\${hits}</b></div><div><span>Total throws</span><b>\${thrown}</b></div><div><span>Conversion</span><b>\${conversion}%</b></div></div><button class="primary-button full-width" data-action="doubles-save" \${state.doublesSaving?"disabled":""}>SAVE SESSION</button><button class="secondary-button full-width" data-action="doubles-undo">UNDO LAST VISIT</button>\${state.doublesError?\`<p class="match-notice">\${state.doublesError}</p>\`:""}</section>\`;
+ const cards=Array.from({length:3},(_,i)=>\`<div class="jdc-dart-card"><div class="jdc-dart-title">DART \${i+1}</div><div class="jdc-dart-picked">\${d.selections[i]||"Select below"}</div><div class="jdc-options"><button class="jdc-option \${d.selections[i]==="HIT"?"selected":""}" data-doubles-position="\${i}" data-doubles-choice="HIT">HIT</button><button class="jdc-option \${d.selections[i]==="MISS"?"selected":""}" data-doubles-position="\${i}" data-doubles-choice="MISS">MISS</button></div></div>\`).join("");
+ return \`<section class="jdc-one-line-top"><div class="jdc-one-line-title"><p class="eyebrow">DOUBLES PRACTICE</p><h1>Target D\${d.target}</h1></div><div class="jdc-one-line-progress"><div class="jdc-progress-meta"><span>VISIT \${d.cursor+1} / \${d.visitCount}</span><b>\${Math.round(d.cursor/d.visitCount*100)}%</b></div><div class="jdc-progress-track"><span style="width:\${d.cursor/d.visitCount*100}%"></span></div><div class="jdc-compact-stats">HITS: <b>\${hits}</b> · THROWS: <b>\${thrown}</b> · CONVERSION: <b>\${conversion}%</b></div></div></section><section class="jdc-dart-grid">\${cards}</section><div class="jdc-compact-actions"><button class="secondary-button" data-action="doubles-undo" \${d.cursor?"":"disabled"}>UNDO VISIT</button><button class="primary-button" data-action="doubles-confirm" \${d.selections.length===3&&d.selections.every(Boolean)?"":"disabled"}>CONFIRM VISIT →</button></div><button class="text-button" data-action="doubles-exit">Exit practice</button>\`;
 }
 
 function jdcGamePage() {
@@ -1237,6 +1278,8 @@ function render() {
   else if(state.page==="ai")content=aiPage();
   else if(state.page==="training")content=jdcLandingPage();
   else if(state.page==="training-detail")content=jdcDetailsPage();
+  else if(state.page==="doubles-detail")content=doublesDetailsPage();
+  else if(state.page==="doubles-game")content=doublesGamePage();
   else if(state.page==="jdc")content=jdcGamePage();
   else if(state.page==="stats")content=simplePage("Statistics","Track your scoring, finishing and consistency.","▥","Your performance dashboard");
   else content=simplePage("Match History","Every match, every leg and every improvement.","◷","Your match history");
@@ -1247,6 +1290,12 @@ function render() {
     const a=el.dataset.action;
     if(a==="start-match")startMatch();
     else if(a==="training-jdc-details")setPage("training-detail");
+    else if(a==="training-doubles-details")setPage("doubles-detail");
+    else if(a==="doubles-start")startDoublesPractice();
+    else if(a==="doubles-confirm")doublesConfirmVisit();
+    else if(a==="doubles-undo")doublesUndoVisit();
+    else if(a==="doubles-save")saveDoublesPractice();
+    else if(a==="doubles-exit"){if(confirm("Exit this practice? Your unfinished session will not be saved.")){state.doubles=null;setPage("training");}}
     else if(a==="start-jdc"){startJdc();setPage("jdc");}
     else if(a==="jdc-undo")jdcUndoVisit();
     else if(a==="jdc-confirm-visit")jdcConfirmVisit();
