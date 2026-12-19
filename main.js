@@ -874,6 +874,27 @@ function jdcStyles() {
   .jdc-dart-card{padding:9px 8px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px;min-height:15px;margin:3px 0}.jdc-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.jdc-option{min-height:39px;padding:7px 3px;font-size:11px;border-radius:8px}
   @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr auto;gap:6px}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-dart-grid{gap:5px}.jdc-dart-card{padding:6px 4px}.jdc-option{font-size:10px;min-height:35px;padding:6px 2px}}
   .app-shell.jdc-active .topbar{display:none}
+  /* Small vertical trim so the visit controls remain visible on tablet. */
+  .app-shell.jdc-active main{padding-top:2px;padding-bottom:82px}
+  .jdc-one-line-top{padding:9px 13px;gap:8px 14px;margin:2px 0 9px}
+  .jdc-one-line-title .eyebrow{font-size:11px;margin-bottom:4px}
+  .jdc-one-line-title h1{font-size:32px}
+  .jdc-one-line-progress .jdc-progress-meta{font-size:15px}
+  .jdc-one-line-progress .jdc-progress-track{height:9px;margin:7px 0}
+  .jdc-one-line-progress .jdc-compact-stats{font-size:12px}
+  .jdc-one-line-target,.jdc-one-line-score{min-height:58px;padding:8px 14px}
+  .jdc-one-line-target small,.jdc-one-line-score small{font-size:12px}
+  .jdc-one-line-target strong,.jdc-one-line-score strong{font-size:37px}
+  .jdc-dart-grid{gap:10px;margin:9px 0 10px}
+  .jdc-dart-card{padding:11px 9px;border-radius:13px}
+  .jdc-dart-title{font-size:16px}
+  .jdc-dart-picked{font-size:14px;min-height:19px;margin:5px 0}
+  .jdc-options{gap:7px}
+  .jdc-option{min-height:57px;padding:9px 5px;font-size:15px}
+  .jdc-compact-actions{gap:10px;margin:9px 0}
+  .jdc-compact-actions button{min-height:52px;padding:9px 12px;font-size:14px}
+  .app-shell.jdc-active .text-button{margin-top:2px;padding:3px 0}
+  @media(max-width:760px){.jdc-one-line-top{padding:8px;gap:6px}.jdc-one-line-title h1{font-size:24px}.jdc-one-line-progress .jdc-progress-meta{font-size:13px}.jdc-one-line-progress .jdc-compact-stats{font-size:10px}.jdc-one-line-target,.jdc-one-line-score{min-height:48px;padding:7px}.jdc-one-line-target strong,.jdc-one-line-score strong{font-size:28px}.jdc-dart-card{padding:7px 4px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px}.jdc-option{min-height:40px;font-size:11px;padding:6px 2px}.jdc-compact-actions button{min-height:43px;font-size:11px}}
   .app-shell.jdc-active main{padding-top:8px}
   .app-shell.jdc-active footer{display:none}
   /* Tablet layout: title and progress first, target and score on their own full-width row. */
