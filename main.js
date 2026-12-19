@@ -485,15 +485,16 @@ function startJdc() {
 }
 
 function jdcVisitSize(target) {
-  return target.targetType === "shanghai" ? 3 : 1;
+  // The official doubles-and-bull section is entered in three-dart visits too.
+  return 3;
 }
 
 function jdcSelectDart(position, choice) {
   const j = state.jdc;
   if (!j || j.cursor >= j.plan.length || state.jdcSaving) return;
-  const target = j.plan[j.cursor];
-  const size = jdcVisitSize(target);
-  if (position < 0 || position >= size) return;
+  const target = j.plan[j.cursor + position];
+  const size = jdcVisitSize(j.plan[j.cursor]);
+  if (position < 0 || position >= size || !target) return;
   j.selections[position] = choice;
   render();
 }
@@ -501,13 +502,14 @@ function jdcSelectDart(position, choice) {
 function jdcConfirmVisit() {
   const j = state.jdc;
   if (!j || j.cursor >= j.plan.length || state.jdcSaving) return;
-  const target = j.plan[j.cursor];
-  const size = jdcVisitSize(target);
+  const firstTarget = j.plan[j.cursor];
+  const size = jdcVisitSize(firstTarget);
   if (j.selections.length !== size || j.selections.some(x => !x)) return;
 
   const visitNumber = j.visits.length + 1;
   const added = [];
   for (let i = 0; i < size; i++) {
+    const target = j.plan[j.cursor + i];
     const choice = j.selections[i];
     let score = 0, segment = "MISS", multiplier = 0, outcome = "miss";
 
@@ -547,7 +549,7 @@ function jdcConfirmVisit() {
   }
 
   j.darts.push(...added);
-  j.visits.push({ count: size, sectionName: target.section, targetNumber: target.targetNumber });
+  j.visits.push({ count: size, sectionName: firstTarget.section, targetNumbers: j.plan.slice(j.cursor,j.cursor+size).map(t=>t.targetNumber) });
   j.cursor += size;
   j.selections = [];
   render();
