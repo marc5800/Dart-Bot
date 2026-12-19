@@ -873,6 +873,9 @@ function jdcStyles() {
   .jdc-one-line-target small,.jdc-one-line-score small{font-size:9px;color:#aaa}.jdc-one-line-target strong{font-size:23px;line-height:1;color:#e4bf63}.jdc-one-line-score strong{font-size:20px;line-height:1;color:#e4bf63}
   .jdc-dart-card{padding:9px 8px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px;min-height:15px;margin:3px 0}.jdc-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.jdc-option{min-height:39px;padding:7px 3px;font-size:11px;border-radius:8px}
   @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr auto;gap:6px}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-dart-grid{gap:5px}.jdc-dart-card{padding:6px 4px}.jdc-option{font-size:10px;min-height:35px;padding:6px 2px}}
+  .app-shell.jdc-active .topbar{display:none}
+  .app-shell.jdc-active main{padding-top:8px}
+  .app-shell.jdc-active footer{display:none}
   /* Tablet layout: title and progress first, target and score on their own full-width row. */
   .jdc-one-line-top{grid-template-columns:minmax(230px,1fr) minmax(350px,2fr);grid-template-rows:auto auto;gap:12px 18px;padding:15px 18px;margin:4px 0 14px}
   .jdc-one-line-title{grid-column:1;grid-row:1;align-self:center}
@@ -1174,7 +1177,7 @@ function render() {
   else if(state.page==="stats")content=simplePage("Statistics","Track your scoring, finishing and consistency.","▥","Your performance dashboard");
   else content=simplePage("Match History","Every match, every leg and every improvement.","◷","Your match history");
 
-  app.innerHTML=`<style>${jdcStyles()}</style><div class="app-shell ${state.page==="match"?"match-active":""} ${state.colourTheme==="blue"?"theme-blue":""}"><header class="topbar"><button class="brand" data-action="dashboard"><span class="brand-mark">◎</span><span>DARTS <b>BOT</b><small>YOUR GAME. YOUR PROGRESS.</small></span></button><button class="profile-button" aria-label="Profile">MB</button></header><main>${content}</main><nav class="bottom-nav" aria-label="Main navigation">${navItems.map(([page,icon,label])=>`<button class="${state.page===page?"current":""}" data-action="${page}"><span>${icon}</span><small>${label}</small></button>`).join("")}</nav><footer>DARTS BOT <span>·</span> BUILDING YOUR GAME, ONE VISIT AT A TIME</footer></div>`;
+  app.innerHTML=`<style>${jdcStyles()}</style><div class="app-shell ${state.page==="match"?"match-active":""} ${state.page==="jdc"?"jdc-active":""} ${state.colourTheme==="blue"?"theme-blue":""}"><header class="topbar"><button class="brand" data-action="dashboard"><span class="brand-mark">◎</span><span>DARTS <b>BOT</b><small>YOUR GAME. YOUR PROGRESS.</small></span></button><button class="profile-button" aria-label="Profile">MB</button></header><main>${content}</main><nav class="bottom-nav" aria-label="Main navigation">${navItems.map(([page,icon,label])=>`<button class="${state.page===page?"current":""}" data-action="${page}"><span>${icon}</span><small>${label}</small></button>`).join("")}</nav><footer>DARTS BOT <span>·</span> BUILDING YOUR GAME, ONE VISIT AT A TIME</footer></div>`;
 
   app.querySelectorAll("[data-action]").forEach(el=>el.addEventListener("click",()=>{
     const a=el.dataset.action;
