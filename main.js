@@ -19,7 +19,7 @@ const state = {
   page: "dashboard", opponent: "standard", level: 3, game: 501, legs: 5, botDelay: Number(localStorage.getItem("dartsbot_bot_delay") || 3), displayLayout: localStorage.getItem("dartsbot_display_layout") === "small-scoreboard" ? "small-scoreboard" : "side-by-side", colourTheme: localStorage.getItem("dartsbot_colour_theme") || "gold", botTimer: null,
   libraryItems: [], librarySetups: [], libraryLoading: false, libraryError: "", editingEquipmentId: null, editingSetupId: null, selectedSetupId: localStorage.getItem("dartsbot_default_setup_id") || "", defaultSetupId: localStorage.getItem("dartsbot_default_setup_id") || "",
   match: null, undoStack: [], notice: "", lastTurn: null, entryMode: "total", scoreInput: "", checkoutModal: false, checkoutDarts: 3, checkoutAttempts: 1, dartSelections: [],
-  doubles: null, doublesSaving: false, doublesError: "", jdc: null, jdcHistory: [], jdcHistoryLoading: false, jdcSaving: false, jdcError: "",
+  doubles: null, doublesTarget: 20, doublesSaving: false, doublesError: "", jdc: null, jdcHistory: [], jdcHistoryLoading: false, jdcSaving: false, jdcError: "",
 };
 
 const navItems = [
@@ -746,16 +746,16 @@ function jdcDetailsPage() {
 
 
 function doublesDetailsPage() {
-  const d=state.doubles, target=d?.target||20, visits=d?.visitCount||10;
+  const d=state.doubles, target=d?.target||state.doublesTarget||20, visits=d?.visitCount||10;
   return `<button class="text-button training-back" data-action="training">← BACK TO TRAINING</button>
-  <section class="page-intro"><p class="eyebrow">TRAINING GAME</p><h1>Doubles <span>Practice</span></h1><p class="muted">Choose a double and practise it over a set number of three-dart visits.</p></section>
-  <section class="jdc-hero"><label class="eyebrow" for="doubles-target">TARGET DOUBLE</label>
-  <select id="doubles-target" class="history-filter" style="width:100%;margin:6px 0 16px">${Array.from({length:20},(_,i)=>`<option value="${i+1}" ${target===i+1?"selected":""}>D${i+1}</option>`).join("")}</select>
-  <label class="eyebrow" for="doubles-visits">NUMBER OF VISITS · 3 DARTS EACH</label><input id="doubles-visits" class="history-filter" type="number" min="1" max="100" value="${visits}" style="width:100%;margin:6px 0 16px"/>
-  <p class="muted">Total throws: ${visits*3} darts at D${target}.</p><button class="primary-button full-width" data-action="doubles-start">START PRACTICE →</button></section>`;
-}
+  <section class="page-intro doubles-setup-intro"><p class="eyebrow">TRAINING GAME</p><h1>Doubles <span>Practice</span></h1><p class="muted">Choose a double and practise it over a set number of three-dart visits.</p></section>
+  <section class="jdc-hero doubles-setup-card"><label class="eyebrow">SELECT TARGET DOUBLE</label>
+  <div class="doubles-target-grid">${Array.from({length:20},(_,i)=>i+1).map(n=>`<button type="button" class="doubles-target-button ${target===n?"selected":""}" data-doubles-target="${n}" aria-pressed="${target===n}">D${n}</button>`).join("")}</div>
+  <label class="eyebrow doubles-visits-label" for="doubles-visits">NUMBER OF VISITS <span>· 3 DARTS EACH</span></label><input id="doubles-visits" class="doubles-visits-input" type="number" min="1" max="100" value="${visits}"/>
+  <p class="doubles-total-note">Total throws: <b>${visits*3}</b> darts at <b>D${target}</b>.</p><button class="primary-button full-width" data-action="doubles-start">START PRACTICE →</button></section>`;
+ }
 function startDoublesPractice() {
- const target=Number(document.querySelector("#doubles-target")?.value||20), visitCount=Math.max(1,Math.min(100,Number(document.querySelector("#doubles-visits")?.value||10)));
+ const target=Number(state.doublesTarget||20), visitCount=Math.max(1,Math.min(100,Number(document.querySelector("#doubles-visits")?.value||10)));
  state.doubles={id:`dbl_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,startedAt:new Date().toISOString(),target,visitCount,darts:[],cursor:0,selections:[],saved:false};
  state.doublesError="";state.doublesSaving=false;setPage("doubles-game");
 }
@@ -842,6 +842,21 @@ function jdcGamePage() {
 
 function jdcStyles() {
   return `
+  .doubles-setup-intro h1{font-size:clamp(30px,4vw,40px);line-height:1.12}
+  .doubles-setup-intro .eyebrow,.doubles-setup-card>.eyebrow,.doubles-visits-label{font-size:14px;letter-spacing:1.1px;font-weight:850}
+  .doubles-setup-intro .muted{font-size:16px;line-height:1.5}
+  .doubles-setup-card{padding:20px}
+  .doubles-target-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:12px 0 22px}
+  .doubles-target-button{min-height:54px;border-radius:9px;border:1px solid #444b55;background:#202329;color:#f5f6f8;font-size:17px;font-weight:850;letter-spacing:.2px}
+  .doubles-target-button.selected{background:#0078ff;border-color:#4da0ff;color:#fff;box-shadow:0 0 0 1px #0078ff inset}
+  .doubles-visits-label{display:block;margin-bottom:9px}
+  .doubles-visits-label span{font-size:11px;color:#aab0ba}
+  .doubles-visits-input{display:block;width:100%;box-sizing:border-box;min-height:54px;padding:10px 14px;border-radius:9px;border:1px solid #444b55;background:#202329!important;color:#fff!important;-webkit-text-fill-color:#fff;font-size:20px;font-weight:750;outline:none}
+  .doubles-visits-input:focus{border-color:#0078ff;box-shadow:0 0 0 2px #0078ff33}
+  .doubles-total-note{font-size:15px;margin:14px 0 18px;color:#b9bec6}
+  .doubles-total-note b{color:#fff}
+  @media(max-width:520px){.doubles-setup-card{padding:15px}.doubles-target-grid{gap:7px}.doubles-target-button{min-height:48px;font-size:15px}}
+
   .jdc-hero,.jdc-progress-panel,.jdc-target-panel,.jdc-result-card,.jdc-history,.jdc-grade-guide{background:linear-gradient(145deg,#191b1e,#101113);border:1px solid #373a3f;border-radius:14px;padding:14px;margin:10px 0}
   .jdc-hero{border-color:#9b792d;background:linear-gradient(145deg,#252117,#141414)}
   .jdc-hero-top,.jdc-progress-meta,.jdc-live-score,.jdc-section-results>div,.jdc-history-row,.jdc-personal-best{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -1292,6 +1307,7 @@ function render() {
     else if(a==="training-jdc-details")setPage("training-detail");
     else if(a==="training-doubles-details")setPage("doubles-detail");
     else if(a==="doubles-start")startDoublesPractice();
+    else if(a==="doubles-target"){state.doublesTarget=Number(el.dataset.doublesTarget);render();}
     else if(a==="doubles-confirm")doublesConfirmVisit();
     else if(a==="doubles-undo")doublesUndoVisit();
     else if(a==="doubles-save")saveDoublesPractice();
@@ -1330,6 +1346,7 @@ function render() {
   app.querySelectorAll("[data-setup-del]").forEach(el=>el.addEventListener("click",async()=>{if(!confirm("Delete this saved setup? Historical match snapshots remain unchanged."))return;try{await apiRequest("/api/setups",{method:"POST",body:JSON.stringify({action:"delete",id:el.dataset.setupDel})});if(state.selectedSetupId===el.dataset.setupDel)state.selectedSetupId="";await loadLibrary();}catch(e){state.libraryError=e.message;render();}}));
   app.querySelectorAll("[data-match-id]").forEach(el => el.addEventListener("click", () => openMatchReview(el.dataset.matchId)));
   app.querySelectorAll("[data-jdc-choice]").forEach(el=>el.addEventListener("click",()=>jdcSelectDart(Number(el.dataset.jdcPosition),el.dataset.jdcChoice)));
+  app.querySelectorAll("[data-doubles-choice]").forEach(el=>el.addEventListener("click",()=>doublesSelect(Number(el.dataset.doublesPosition),el.dataset.doublesChoice)));
   app.querySelectorAll("[data-dart-code]").forEach(el=>el.addEventListener("click",()=>{
     if(state.dartSelections.length<3 && !previewDartEntry().ended){state.dartSelections.push(el.dataset.dartCode);render();}
   }));
