@@ -726,6 +726,17 @@ function jdcHistoryMarkup() {
 }
 
 function jdcLandingPage() {
+  return `<section class="page-intro"><p class="eyebrow">TRAINING CENTRE</p><h1>Training <span>Games</span></h1><p class="muted">Choose a training game to view its details.</p></section>
+    <section class="training-game-menu">
+      <button class="training-game-tile" data-action="training-jdc-details">
+        <span class="training-game-icon">◎</span>
+        <span class="training-game-name">JDC Challenge</span>
+        <span class="training-game-arrow">›</span>
+      </button>
+    </section>`;
+}
+
+function jdcDetailsPage() {
   return `<section class="page-intro"><p class="eyebrow">TRAINING CENTRE · OFFICIAL ASSESSMENT</p><h1>JDC <span>Challenge</span></h1><p class="muted">The official 57-dart routine. Record every dart, earn your grade and track your progress.</p></section>
     <section class="jdc-hero"><div class="jdc-hero-top"><span class="eyebrow">OFFICIAL JDC ROUTINE</span><span class="jdc-dart-count">57 DARTS</span></div><h2>Test your all-round game.</h2><p>Shanghai scoring, doubles and bull. Your result is graded automatically using the JDC scale.</p><div class="jdc-stage-preview"><span>01 <b>Shanghai 10–15</b><small>18 darts</small></span><span>02 <b>Doubles 1–20 + Bull</b><small>21 darts</small></span><span>03 <b>Shanghai 15–20</b><small>18 darts</small></span></div><button class="primary-button full-width" data-action="start-jdc">START JDC CHALLENGE →</button></section>
     <section class="jdc-grade-guide"><div class="section-heading"><h2>JDC grade scale</h2><span class="muted">OFFICIAL SCORE BANDS</span></div><div class="jdc-grade-grid">${JDC_GRADES.map(g=>`<div class="jdc-grade-tile"><span class="jdc-grade" style="background:${g.colour};color:${g.text}">${g.name.toUpperCase()}</span><small>${g.min}–${g.max === Infinity ? "UP" : g.max}</small></div>`).join("")}</div></section>
@@ -943,6 +954,14 @@ function jdcStyles() {
   .jdc-compact-actions{gap:14px;margin:16px 0}
   .jdc-compact-actions button{min-height:64px;padding:13px 16px;font-size:17px}
   @media(max-width:760px){.jdc-one-line-top{grid-template-columns:1fr 1fr;gap:9px;padding:10px}.jdc-one-line-title{grid-column:1/-1;grid-row:1}.jdc-one-line-progress{grid-column:1/-1;grid-row:2}.jdc-one-line-target{grid-column:1;grid-row:3}.jdc-one-line-score{grid-column:2;grid-row:3}.jdc-one-line-title h1{font-size:24px}.jdc-one-line-progress .jdc-progress-meta{font-size:13px}.jdc-one-line-progress .jdc-compact-stats{font-size:10px}.jdc-one-line-target,.jdc-one-line-score{min-height:52px;padding:8px}.jdc-one-line-target strong,.jdc-one-line-score strong{font-size:29px}.jdc-dart-grid{gap:6px}.jdc-dart-card{padding:8px 4px}.jdc-dart-title{font-size:12px}.jdc-dart-picked{font-size:11px}.jdc-option{min-height:42px;font-size:11px;padding:7px 2px}.jdc-compact-actions button{min-height:44px;font-size:11px}}
+
+  .training-game-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+  .training-game-tile{display:flex;align-items:center;gap:13px;min-height:86px;padding:16px;background:linear-gradient(145deg,#1b1d20,#111315);border:1px solid #80652e;border-radius:13px;color:#fff;text-align:left;width:100%}
+  .training-game-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:11px;background:#2a2418;color:#e4bf63;font-size:25px}
+  .training-game-name{font-size:17px;font-weight:850;flex:1}
+  .training-game-arrow{font-size:28px;color:#e4bf63}
+  .training-back{margin:0 0 8px;padding:4px 0}
+  @media(max-width:520px){.training-game-menu{grid-template-columns:1fr}.training-game-tile{min-height:70px}}
   `;
 }
 
@@ -1217,6 +1236,7 @@ function render() {
   else if(state.page==="library")content=libraryPage();
   else if(state.page==="ai")content=aiPage();
   else if(state.page==="training")content=jdcLandingPage();
+  else if(state.page==="training-detail")content=jdcDetailsPage();
   else if(state.page==="jdc")content=jdcGamePage();
   else if(state.page==="stats")content=simplePage("Statistics","Track your scoring, finishing and consistency.","▥","Your performance dashboard");
   else content=simplePage("Match History","Every match, every leg and every improvement.","◷","Your match history");
@@ -1226,6 +1246,7 @@ function render() {
   app.querySelectorAll("[data-action]").forEach(el=>el.addEventListener("click",()=>{
     const a=el.dataset.action;
     if(a==="start-match")startMatch();
+    else if(a==="training-jdc-details")setPage("training-detail");
     else if(a==="start-jdc"){startJdc();setPage("jdc");}
     else if(a==="jdc-undo")jdcUndoVisit();
     else if(a==="jdc-confirm-visit")jdcConfirmVisit();
