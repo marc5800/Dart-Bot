@@ -2327,3 +2327,56 @@ footer span { color:var(--gold); padding:0 5px; }
     box-shadow:none !important;
   }
 }
+
+
+/* Split Screen only: replace the 2x2 statistics grid with a clean,
+   evenly spaced vertical list beneath the remaining score. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-split-screen .reference-average {
+    display:flex !important;
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    width:100% !important;
+    flex-direction:column !important;
+    justify-content:space-evenly !important;
+    align-items:stretch !important;
+    gap:0 !important;
+    margin-top:clamp(10px,1.5vh,20px) !important;
+    padding:clamp(4px,.8vh,10px) 0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    overflow:visible !important;
+    box-sizing:border-box !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric {
+    display:flex !important;
+    flex:1 1 0 !important;
+    width:100% !important;
+    min-height:0 !important;
+    height:auto !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    text-align:center !important;
+    gap:clamp(3px,.55vh,7px) !important;
+    padding:clamp(5px,.9vh,11px) 2px !important;
+    border:0 !important;
+    box-sizing:border-box !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(odd),
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(-n+2) {
+    border:0 !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric span {
+    font-size:clamp(19px,1.9vw,29px) !important;
+    font-weight:800 !important;
+    line-height:1.08 !important;
+    letter-spacing:.01em !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric b {
+    font-size:clamp(39px,3.5vw,58px) !important;
+    font-weight:900 !important;
+    line-height:1 !important;
+    font-variant-numeric:tabular-nums !important;
+  }
+}
