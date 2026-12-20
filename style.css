@@ -2301,3 +2301,29 @@ footer span { color:var(--gold); padding:0 5px; }
     font-size:clamp(34px,3vw,50px) !important;
   }
 }
+
+
+/* Split Screen tidy-up: remove the enclosing stats-box border while keeping
+   the internal 2x2 dividers, and match the Dart Bot panel outline to YOU. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-split-screen .reference-average {
+    border:0 !important;
+    border-radius:0 !important;
+    overflow:visible !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric {
+    border-color:rgba(255,255,255,.24) !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(odd) {
+    border-right:1px solid rgba(255,255,255,.24) !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(-n+2) {
+    border-bottom:1px solid rgba(255,255,255,.24) !important;
+  }
+  .landscape-match-layout.layout-split-screen > .reference-score-grid > .live-player:last-child,
+  .landscape-match-layout.layout-split-screen > .reference-score-grid > .live-player:last-child.is-throwing,
+  .landscape-match-layout.layout-split-screen > .reference-score-grid > .live-player:last-child.is-active {
+    border:2px solid rgba(255,255,255,.92) !important;
+    box-shadow:none !important;
+  }
+}
