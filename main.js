@@ -1347,6 +1347,7 @@ function render() {
   app.querySelectorAll("[data-match-id]").forEach(el => el.addEventListener("click", () => openMatchReview(el.dataset.matchId)));
   app.querySelectorAll("[data-jdc-choice]").forEach(el=>el.addEventListener("click",()=>jdcSelectDart(Number(el.dataset.jdcPosition),el.dataset.jdcChoice)));
   app.querySelectorAll("[data-doubles-choice]").forEach(el=>el.addEventListener("click",()=>doublesSelect(Number(el.dataset.doublesPosition),el.dataset.doublesChoice)));
+  app.querySelectorAll("[data-doubles-target]").forEach(el=>el.addEventListener("click",()=>{state.doublesTarget=Number(el.dataset.doublesTarget);render();}));
   app.querySelectorAll("[data-dart-code]").forEach(el=>el.addEventListener("click",()=>{
     if(state.dartSelections.length<3 && !previewDartEntry().ended){state.dartSelections.push(el.dataset.dartCode);render();}
   }));
