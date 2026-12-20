@@ -2253,3 +2253,51 @@ footer span { color:var(--gold); padding:0 5px; }
     line-height:1 !important;
   }
 }
+
+
+/* Split Screen visual consistency: matching white panel outlines,
+   even spacing, and a fully enclosed player-stat grid. */
+@media (orientation: landscape) and (min-width: 740px) {
+  .landscape-match-layout.layout-split-screen {
+    gap:10px !important;
+  }
+  .landscape-match-layout.layout-split-screen > .match-header-strip,
+  .landscape-match-layout.layout-split-screen > .reference-entry-panel,
+  .landscape-match-layout.layout-split-screen > .checkout-panel,
+  .landscape-match-layout.layout-split-screen > .reference-score-grid > .live-player {
+    border:2px solid rgba(255,255,255,.92) !important;
+    box-shadow:none !important;
+  }
+  .landscape-match-layout.layout-split-screen > .reference-score-grid > .live-player.is-throwing,
+  .landscape-match-layout.layout-split-screen > .reference-score-grid > .live-player.is-active {
+    border:2px solid rgba(255,255,255,.92) !important;
+    box-shadow:none !important;
+  }
+  .landscape-match-layout.layout-split-screen > .checkout-panel {
+    border-radius:14px !important;
+  }
+  .landscape-match-layout.layout-split-screen > .reference-entry-panel {
+    border-radius:16px !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average {
+    margin-top:clamp(20px,2.5vh,34px) !important;
+    border:1px solid rgba(255,255,255,.88) !important;
+    border-radius:9px !important;
+    overflow:hidden !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric {
+    padding:clamp(14px,2.2vh,26px) 6px !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(odd) {
+    border-right:1px solid rgba(255,255,255,.88) !important;
+  }
+  .landscape-match-layout.layout-split-screen .reference-average .average-metric:nth-child(-n+2) {
+    border-bottom:1px solid rgba(255,255,255,.88) !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric span {
+    font-size:clamp(17px,1.65vw,25px) !important;
+  }
+  .landscape-match-layout.layout-split-screen .average-metric b {
+    font-size:clamp(34px,3vw,50px) !important;
+  }
+}
